@@ -80,7 +80,7 @@ def losses(model, target, batch, gamma=0.5, hist_clip=50.0):
         return ce, parts
     q_sa = model.aux_at(z, a)
     if model.head == "hist":
-        aux_loss = F.mse_loss(q_sa, batch["hist_len"].clamp(max=hist_clip))
+        aux_loss = F.mse_loss(q_sa, torch.log1p(batch["hist_len"].clamp(max=hist_clip)))  # log scale keeps MSE comparable to CE
     else:
         with torch.no_grad():
             s2, done, r = batch["next_state"], batch["done"], batch["reward"]

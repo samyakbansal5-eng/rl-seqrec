@@ -1,0 +1,278 @@
+  \documentclass{article} 
+\usepackage{main}
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+%\usepackage{cite}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+%\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}  % colors
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage[normalem]{ulem}
+\usepackage{cancel}
+\usepackage{natbib}
+\allowdisplaybreaks
+\usepackage[none]{hyphenat}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{fact}[theorem]{Fact}
+\newtheorem{proof}[theorem]{Proof}
+
+\title{When Does Reinforcement Learning Beat a Supervised Recommender on Long-Term Utility?}
+
+\author{{Samyak Bansal} \\
+	Roll Number: \textit{[to be filled]}\\
+    Department: \textit{[to be filled]}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+A supervised sequential recommender is trained to predict the next click and therefore optimises short-term engagement, while a reinforcement-learning (RL) recommender maximises engagement over a whole session. We ask when the RL recommender actually wins. We place both inside one model, the combinatorial MDP with multinomial-logit (MNL) user choice of \citet{lee2025combinatorial}, in which the supervised recommender is exactly the myopic ($\gamma=0$) policy and the slate size $K$ is an explicit parameter. We prove that the myopic policy can be arbitrarily worse than the optimal one (Proposition~\ref{prop:dual}) and that it is optimal whenever the user's choice does not change their future (Proposition~\ref{prop:noadv}). We reproduce \citet{labarca2024unexpected} on RetailRocket and the synthetic experiment of \citet{lee2025combinatorial}, and build a MovieLens-1M user simulator with a knob $s$ for how strongly choices affect the user's future. In this simulator the advantage of our offline RL agent (MNL-Q) over a supervised model grows from $-4\%$ at $s=0$ to $+11\%$ at $s=1$ in clicks per session, as the theory predicts. We also report where our agents fall short and the plan for the slate ($K>1$) extension.
+\end{abstract}
+
+\section{Introduction}
+
+A recommender system chooses, from a large catalogue, the few items to show a user now. The standard supervised approach trains a sequential model on logged sessions to predict the next item, so it maximises short-term metrics such as click-through rate (CTR). RL instead maximises a discounted sum of future rewards, so it can give up a click now to keep the user engaged later. Clickbait illustrates the tension: it is very clickable, but it disappoints, lowers satisfaction and makes the user leave sooner.
+
+This report studies the question \emph{when does an RL recommender beat a supervised short-term recommender on long-term utility?} and the suggested extension to re-ranking, where several items are shown at once. Our contributions at the mid-semester stage are:
+\begin{enumerate}
+\item a single formulation in which the supervised recommender is the $\gamma=0$ policy of a combinatorial MDP with MNL choice, and two propositions that bound when RL can and cannot help (Sections~\ref{sec:form}--\ref{sec:props});
+\item reproductions of two reference papers that bracket the question (Sections~\ref{sec:labarca} and~\ref{sec:leeoh});
+\item a MovieLens-1M user simulator with a controlled long-term-effect strength, an offline RL agent that uses the MNL decomposition (MNL-Q), and a measurement of how the RL advantage grows with that strength (Sections~\ref{sec:sim} and~\ref{sec:m1});
+\item an honest account of negative results and limitations (Section~\ref{sec:limits}) and the plan for the second half (Section~\ref{sec:plan}).
+\end{enumerate}
+All numbers in this report are produced by scripts in the accompanying code repository\footnote{\url{https://github.com/samyakbansal5-eng/rl-seqrec}}.
+
+\section{Background and Related Work}
+
+\paragraph{Sequential recommendation.} Given the recent items of a session, a network scores every item and the top scores are shown. We use GRU4Rec \citep{hidasi2016session}, a recurrent network, and SASRec \citep{kang2018self}, a causal self-attention network, trained with cross-entropy (CE) on the next item.
+
+\paragraph{RL for recommendation.} SQN \citep{xin2020self} adds a Q-learning head to the sequential model, trained by temporal-difference (TD) learning with reward 1 for a click and 5 for a purchase; the CE head still makes the recommendations. \citet{labarca2024unexpected} show that similar gains come from auxiliary heads that involve no RL (EVAL, which regresses the observed discounted return, and HIST, which regresses the number of past interactions), so the benefit comes from representation learning, not from policy improvement. They also prove (their Theorem~4.3) that an RL-optimal policy can be arbitrarily bad at next-item prediction.
+
+\paragraph{Combinatorial RL with MNL feedback.} \citet{lee2025combinatorial} study an MDP in which the agent offers a slate (assortment), the user picks one item or nothing according to an MNL model, and the next state depends on the pick. Their MNL-VQL algorithm learns the choice parameter online, learns item-level values, and chooses slates by assortment optimisation, with regret guarantees.
+
+\paragraph{Offline RL and re-ranking.} Offline RL learns from logged data only and must avoid over-trusting actions absent from the logs; conservative Q-learning (CQL) \citep{kumar2020conservative} penalises Q-values of such actions. PISDR \citep{yuan2024pisdr} re-ranks pages of items with an offline, decision-transformer style model; we plan a simplified PISDR-style baseline for the second half but have not implemented it.
+
+\section{Problem Formulation}\label{sec:form}
+
+\begin{definition}[Combinatorial MDP with MNL choice]
+An episodic tuple $(\mathcal S,\mathcal I,\mathcal A_K,\{p_h\},\{r_h\},H)$: $\mathcal S$ is the set of user states (user, recent history, and latent variables such as satisfaction); $\mathcal I=\{a_0,a_1,\dots,a_N\}$ is the item set with outside option $a_0$ (``no click''); $\mathcal A_K$ is the set of slates of at most $K$ items; $p_h(s'\mid s,a)$ and $r_h(s,a)$ are the transition and reward after the user picks $a$; $H$ is the horizon.
+\end{definition}
+
+At step $h$ the recommender observes $s_h$ and offers a slate $A_h$; the user picks $a_h$ with MNL probability, where $v(s,a_0)=0$,
+\begin{equation}
+P(a\mid s,A)=\frac{e^{v(s,a)}}{1+\sum_{a'\in A}e^{v(s,a')}},\qquad P(a_0\mid s,A)=\frac{1}{1+\sum_{a'\in A}e^{v(s,a')}} .
+\end{equation}
+The recommender receives $r_h(s_h,a_h)$ and the state moves to $s_{h+1}\sim p_h(\cdot\mid s_h,a_h)$. The transition depends on \emph{what the user picked}, which is how long-term effects enter. With discount $\gamma\in[0,1]$ the item-level and slate-level values satisfy
+\begin{align}
+\bar Q_h(s,a)&=r_h(s,a)+\gamma\,\mathbb E_{s'\sim p_h(\cdot\mid s,a)}V_{h+1}(s'),\\
+Q_h(s,A)&=\sum_{a\in A\cup\{a_0\}}P(a\mid s,A)\,\bar Q_h(s,a).
+\end{align}
+Only item-level values must be learned, and the best slate maximises a ratio of linear functions of the weights $w_a=e^{v(s,a)}$,
+\begin{equation}
+\max_{|A|\le K}\ \frac{w_0q_0+\sum_{a\in A}w_aq_a}{w_0+\sum_{a\in A}w_a},
+\end{equation}
+which is a linear program after the Charnes--Cooper transformation \citep{charnes1962programming} and equivalently a one-dimensional bisection. We implement both and verify them against brute force on 300 random instances.
+
+\paragraph{Metrics.} Short-term: CTR of the first slate, $1-P(a_0\mid s_1,A_1)$. Long-term: expected clicks per session (return with $\gamma=1$) and session length.
+
+\begin{lemma}[Supervised top-$K$ is the myopic policy]\label{lem:sup}
+Let $r(s,a)=1$ for every item $a\neq a_0$ and $r(s,a_0)=0$. The myopic ($\gamma=0$) slate is the $K$ items with the largest utilities $v(s,a)$. A next-click model trained with cross-entropy that recovers the utilities up to an additive constant, and recommends its top-$K$ scores, is therefore the myopic policy.
+\end{lemma}
+\textit{Proof.} With $W(A)=\sum_{a\in A}e^{v(s,a)}$ the expected immediate reward is $W(A)/(1+W(A))$, increasing in $W(A)$, so $W$ is maximised by the $K$ largest weights. The softmax model is invariant to adding a constant to all utilities, so its ranking equals the utility ranking. \hfill$\square$
+
+Lemma~\ref{lem:sup} turns ``supervised versus RL'' into ``$\gamma=0$ versus $\gamma>0$'' inside one model.
+
+\section{When RL Can and Cannot Help}\label{sec:props}
+
+\begin{proposition}[Myopic can be arbitrarily worse]\label{prop:dual}
+For every $n>1$ there is a combinatorial MDP with MNL choice, unit click rewards and $\gamma=1$ with $V^*_1(s_1)>n\,V^{\mathrm{my}}_1(s_1)$.
+\end{proposition}
+\textit{Proof.} Take $\mathcal S=\{\mathrm{on},\mathrm{off}\}$ with $\mathrm{off}$ absorbing and reward-free, $K=1$, and two items: a good item $g$ and a junk item $j$ with $v_j>v_g$. Write $c_x=e^{v_x}/(1+e^{v_x})$, so $c_j>c_g$. Clicking $j$ moves the user to $\mathrm{off}$; clicking $g$ or not clicking keeps the user $\mathrm{on}$. By Lemma~\ref{lem:sup} the myopic policy always offers $j$ and collects at most one click, so $V^{\mathrm{my}}_1\le 1$. Always offering $g$ never leaves $\mathrm{on}$ and collects $Hc_g$ in expectation. Choosing $H>n/c_g$ gives $V^*_1/V^{\mathrm{my}}_1>n$. \hfill$\square$
+
+This is the dual of Theorem~4.3 of \citet{labarca2024unexpected}: neither objective dominates, and which recommender wins depends on the metric and on the dynamics.
+
+\begin{proposition}[No advantage without choice-dependent dynamics]\label{prop:noadv}
+If for every $h$ and $s$ the transition does not depend on the chosen item, $p_h(\cdot\mid s,a)=p_h(\cdot\mid s)$ for all $a\in\mathcal I$ (including $a_0$), then for every $\gamma\in[0,1]$ the myopic policy is optimal.
+\end{proposition}
+\textit{Proof.} Let $c_h(s)=\gamma\sum_{s'}p_h(s'\mid s)V^*_{h+1}(s')$, which does not depend on the item. For every slate $A$, $Q^*_h(s,A)=\sum_{a\in A\cup\{a_0\}}P(a\mid s,A)(r_h(s,a)+c_h(s))=\sum_{a}P(a\mid s,A)\,r_h(s,a)+c_h(s)$, because the choice probabilities sum to one. The last term is the same for all slates, so the greedy slate with respect to $Q^*$ is the myopic slate at every $(h,s)$. \hfill$\square$
+
+\begin{corollary}
+An RL recommender can improve long-term utility over a supervised one only if what the user picks changes the distribution of their future state (satisfaction, fatigue, leaving). The strength of this dependence is the first axis of our regime map.
+\end{corollary}
+
+\paragraph{Slate size (conjecture).} Consider good items (utility $v_g$, the user stays) and junk items (utility $v_j>v_g$, the user leaves with probability $p$ after clicking one; with probability $p_0$ after no click). A slate with $k$ junk and $K-k$ good items has click probability $c(k)=\frac{ke^{v_j}+(K-k)e^{v_g}}{1+ke^{v_j}+(K-k)e^{v_g}}$ and long-term value $V(k)=c(k)/(1-\gamma(1-e(k)))$ with exit probability $e(k)$. The myopic policy uses the largest feasible $k$; the best stationary policy maximises $V(k)$. We conjecture, and will test in the second half, that the RL advantage grows with $K$, since a larger slate gives the myopic policy more room for junk.
+
+\section{Reproduction 1: Labarca et al.\ on RetailRocket}\label{sec:labarca}
+
+\paragraph{Setup.} We follow \citet{labarca2024unexpected}: views are clicks and add-to-cart events are purchases; sessions and items with at most two interactions are removed; the split is 80/10/10 by time. Our statistics match the paper's: 195,524 sessions, 70,852 items and 57,269 purchases. GRU4Rec and SASRec (hidden size 64, state length 10) are trained with heads CE, SQN, EVAL and HIST, $\gamma=0.5$, learning rate 0.005, batch 256, with model selection on validation purchase NDCG@20 and full-ranking HR@$k$ and NDCG@$k$ on test. The grid ran on a Colab GPU with one seed (the paper uses five).
+
+\begin{table}[t]
+\centering\small
+\caption{RetailRocket, test purchase metrics (one seed). ``Paper'' is purchase NDCG@20 reported by \citet{labarca2024unexpected}; epoch is the best validation epoch.}\label{tab:nip}
+\begin{tabular}{lcccccc}
+\toprule
+Model & epoch & HR@5 & NDCG@5 & HR@20 & NDCG@20 & Paper NDCG@20\\
+\midrule
+GRU4Rec (CE)   & 2  & 0.382 & 0.320 & 0.460 & 0.342 & 0.145\\
+GRU4Rec-SQN    & 5  & 0.352 & 0.300 & 0.431 & 0.323 & 0.174\\
+GRU4Rec-EVAL   & 3  & 0.376 & 0.317 & 0.450 & 0.339 & 0.176\\
+GRU4Rec-HIST   & 13 & 0.171 & 0.144 & 0.215 & 0.157 & 0.177\\
+SASRec (CE)    & 3  & 0.476 & 0.394 & 0.558 & 0.418 & 0.218\\
+SASRec-SQN     & 5  & 0.495 & 0.428 & 0.564 & 0.448 & 0.263\\
+SASRec-EVAL    & 5  & 0.500 & 0.426 & 0.581 & 0.450 & 0.260\\
+SASRec-HIST    & 3  & 0.164 & 0.138 & 0.213 & 0.152 & 0.257\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Results.} The main finding reproduces for SASRec: SQN and EVAL both beat CE (purchase NDCG@20 0.448 and 0.450 against 0.418, about $+7\%$ and $+8\%$), and EVAL, which involves no RL, is as good as SQN. For GRU4Rec we see no gain (CE 0.342, SQN 0.323, EVAL 0.339); with one seed and differences of 1--6\% this may be noise. HIST fails in our implementation (about 0.15): it regresses the raw interaction count (clipped at 50) with squared error, whose scale swamps the CE loss. This is an implementation issue on our side, not evidence against the paper; predicting $\log(1+n)$ or down-weighting the loss is the planned fix.
+
+\paragraph{Absolute numbers.} Our purchase metrics are about twice the paper's. We traced this to repeat consumption: 67\% of purchase targets in our test set are the item viewed immediately before (view, then add-to-cart), and 73\% appear in the 10-item history (24\% and 37\% for click targets). A model that learns ``recommend what was just viewed'' scores highly on purchases. We therefore reproduce the protocol and compare heads relative to each other.
+
+\section{Reproduction 2: Lee and Oh's Synthetic Combinatorial MDP}\label{sec:leeoh}
+
+\paragraph{Setting and agents.} The budget MDP of \citet{lee2025combinatorial}: $N$ items, $5$ states, horizon $5$, slates of up to $6$ items, MNL choice with linear utilities, rewards and transitions that depend on the chosen item. The optimal policy is computed exactly by dynamic programming with the exact assortment solver. We compare \emph{Myopic} (learns the choice parameters online, maximises immediate reward), \emph{LSVI-UCB} (optimistic tabular value iteration treating every slate as a separate action) and \emph{MNL-VQL} (the paper's algorithm: online-mirror-descent MNL estimate, optimistic, overly optimistic and pessimistic item values with the paper's switching rules, slates by assortment optimisation). We run 30,000 episodes and 5 seeds.
+
+\begin{table}[t]
+\centering\small
+\caption{Mean episodic return over the last 2,000 episodes ($\pm$ std over 5 seeds).}\label{tab:syn}
+\begin{tabular}{lcccc}
+\toprule
+$N$ & Optimal & Myopic & LSVI-UCB & MNL-VQL\\
+\midrule
+10 & $0.680\pm0.071$ & $0.513\pm0.050$ & $0.513\pm0.041$ & $0.678\pm0.074$\\
+20 & $0.719\pm0.024$ & $0.524\pm0.029$ & $0.546\pm0.049$ & $0.718\pm0.026$\\
+40 & $0.705\pm0.061$ & $0.444\pm0.079$ & not run & $0.706\pm0.060$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_synthetic.png}
+\caption{Episodic return while learning on the synthetic budget MDP.}\label{fig:syn}
+\end{figure}
+
+\paragraph{Results.} MNL-VQL reaches the optimal value within 1\% for every $N$; the myopic learner stays 25--37\% below optimal because it ignores how the pick changes the next state; LSVI-UCB is no better than myopic at $N=10$ because the number of slates grows combinatorially (we ran it only up to $N=20$). This reproduces the qualitative result of the paper and is the first clean instance of ``RL beats myopic when transitions depend on the choice''.
+
+\section{A MovieLens-1M User Simulator}\label{sec:sim}
+
+KuaiRec, planned in the proposal, could not be downloaded from our environment, so the simulator is calibrated on MovieLens-1M \citep{harper2015movielens}, as \citet{lee2025combinatorial} also do.
+\begin{itemize}
+\item \textbf{Preferences.} Matrix factorisation (ALS, rank 32) on all ratings gives a predicted rating $\hat r_{ui}$ for every user and each of the 500 most-rated movies.
+\item \textbf{Junk items.} The 25\% of catalogue movies with the lowest mean rating are made more clickable (utility bonus $\kappa=1$), like clickbait.
+\item \textbf{Choice.} MNL with $v(u,i)=b_0+(\hat r_{ui}-3.5)+\kappa\,\mathrm{junk}_i-s\lambda_f\,\mathrm{fatigue}\cdot\mathrm{genres}_i$ and $b_0=-2$.
+\item \textbf{Dynamics, scaled by the strength $s\in[0,1]$.} A hidden satisfaction $\sigma$ (initially 0.6) changes by $s\,\eta\,(q_{ui}-q_{\mathrm{ref}})$ after a click on a movie of normalised quality $q_{ui}$, and falls further after a junk click, which also makes the user leave with probability $0.3\,s$. Repeated genres build fatigue. Each step the user leaves with probability $0.05+0.4\,s\,(1-\sigma)$; sessions end after 30 steps.
+\end{itemize}
+At $s=0$ nothing the user picks affects their future, so by Proposition~\ref{prop:noadv} the myopic policy is optimal; this is our control. Increasing $s$ switches long-term effects on gradually.
+
+\begin{table}[t]
+\centering\small
+\caption{Oracle check, clicks per session. The myopic oracle ranks by true current utility; the quality oracle ranks by predicted rating among non-junk movies.}\label{tab:oracle}
+\begin{tabular}{lcc}
+\toprule
+Setting & Myopic oracle & Quality oracle\\
+\midrule
+$s=0$, $K=1$     & 6.19 & 4.95\\
+$s=0.25$, $K=1$  & 3.24 & 3.29\\
+$s=0.25$, $K=5$  & 5.50 & 7.90\\
+$s=1$, $K=5$     & 2.40 & 6.03\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:oracle} shows the intended behaviour: the myopic oracle always has the higher first-slate CTR but loses on total clicks as soon as the long-term effects are on, and the gap is larger for the larger slate.
+
+\section{Supervised versus RL Recommenders at Slate Size 1}\label{sec:m1}
+
+\paragraph{What the agents see.} Only what a real recommender sees: user id, the last 10 clicked items, the step index, and user and item factors of a separate rating model fitted on a random half of each user's ratings (it stands in for the platform's interaction history; its per-user correlation with the simulator's true ratings is 0.77), used to initialise the embeddings. They never see satisfaction, fatigue or the junk flag. Logs come from a popularity-based behaviour policy with 30\% random actions (two sessions per training user, 80\% of users); evaluation uses two sessions per held-out user, 3 seeds.
+
+\paragraph{Agents.} \emph{Supervised (CE):} a next-click model trained with the MNL likelihood (outside option equals no click), recommending the highest click probability; by Lemma~\ref{lem:sup} it targets the myopic policy. \emph{SQN-style:} the same plus a TD-trained Q head as an auxiliary loss. \emph{CQL:} offline Q-learning with the conservative penalty. \emph{MNL-Q (ours):} the decomposition of Section~\ref{sec:form} for $K=1$,
+\begin{equation}
+Q(s,a)=p(a\mid s)\,Q_c(s,a)+\bigl(1-p(a\mid s)\bigr)\,N(s),
+\end{equation}
+where $p$ is the learned click probability, $Q_c$ the return after a click on $a$ and $N$ the return after no click, both trained by TD on the logs. \emph{Online DQN:} double DQN \citep{vanhasselt2016double} interacting with the simulator, re-ranking the supervised model's top-20 candidates. \emph{References:} popularity, a non-learned ``highest estimated rating'' heuristic, and the two oracles.
+
+\begin{table}[t]
+\centering\small
+\caption{Clicks per session ($\pm$ std over 3 seeds, held-out users).}\label{tab:m1}
+\begin{tabular}{lcccc}
+\toprule
+Agent & $s=0$ & $s=0.25$ & $s=0.5$ & $s=1$\\
+\midrule
+Popularity                        & $3.05\pm0.04$ & $2.08\pm0.01$ & $1.61\pm0.01$ & $1.18\pm0.01$\\
+Highest estimated rating          & $4.25\pm0.05$ & $2.79\pm0.02$ & $2.20\pm0.01$ & $1.62\pm0.02$\\
+Supervised (CE)                   & $4.06\pm0.01$ & $2.47\pm0.02$ & $1.76\pm0.02$ & $1.18\pm0.05$\\
+SQN-style (CE + TD aux)           & $3.85\pm0.03$ & $2.40\pm0.02$ & $1.75\pm0.03$ & $1.20\pm0.03$\\
+Offline RL (CQL)                  & $3.44\pm0.03$ & $2.22\pm0.03$ & $1.71\pm0.01$ & $1.23\pm0.02$\\
+Offline RL (MNL-Q, ours)          & $3.89\pm0.00$ & $2.49\pm0.03$ & $1.85\pm0.04$ & $1.31\pm0.05$\\
+Online RL (DQN, top-20)           & $4.37\pm0.03$ & $2.46\pm0.01$ & $1.77\pm0.02$ & $1.18\pm0.02$\\
+Oracle myopic                     & $6.17\pm0.07$ & $3.30\pm0.04$ & $2.25\pm0.02$ & $1.42\pm0.03$\\
+Oracle quality                    & $4.93\pm0.06$ & $3.31\pm0.02$ & $2.67\pm0.01$ & $2.03\pm0.04$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_sim_m1.png}
+\caption{Clicks per session as the long-term effect strength $s$ grows (log scale).}\label{fig:m1}
+\end{figure}
+
+\paragraph{Findings.}
+\begin{enumerate}
+\item \textbf{No long-term effects ($s=0$).} Offline RL brings no advantage and MNL-Q is slightly worse than supervised (3.89 vs.\ 4.06), as Proposition~\ref{prop:noadv} predicts: there is nothing to plan for, and RL only adds estimation noise. The online DQN is better here (4.37), for a short-term reason: interacting with the simulator gives better click estimates than the logs give the supervised model (its first-slate CTR is also the highest, 0.304).
+\item \textbf{Long-term effects ($s>0$).} The supervised model keeps recommending clickable junk and loses users early; at $s=1$ it is no better than popularity (1.18 clicks per session, session length 4.6). MNL-Q gives up a little first-slate CTR (0.275 vs.\ 0.299), clicks 43\% less junk (0.33 vs.\ 0.58 per session), keeps users longer (5.6 steps) and ends with more clicks. \textbf{Its advantage over supervised grows with $s$: $-4\%$, $+1\%$, $+5\%$, $+11\%$ at $s=0,0.25,0.5,1$.} This is the predicted crossover: RL helps only when the choice changes the future, and more so the stronger that dependence is.
+\item \textbf{Negative results.} (a) A plain DQN over all 500 items was worse than supervised (about 1.05 clicks per session at $s=1$ in a single tuning run against 1.21 for supervised in that run): the maximum over hundreds of noisy Q-estimates picks overestimated items. Restricting it to the supervised top-20 fixed this, but at $s>0$ it only matches supervised after 3,000 interaction steps. (b) The heuristic ``highest estimated rating'' beats every learned agent for $s>0$ (1.62 at $s=1$), because it avoids low-rated movies by construction. Our RL agents learn the right direction but recover only part of the available gain (the quality oracle reaches 2.03).
+\end{enumerate}
+
+\section{Demo}
+
+A Streamlit dashboard (\texttt{app/demo.py}) shows one simulated user with two recommenders side by side under identical random draws: per step the movie shown (junk flagged), the click probability, the click, the satisfaction and whether the user left, with totals for clicks, session length and first-step CTR, and a slider for $s$. A Results page collects the tables and figures of this report.
+
+\section{Limitations and Deviations}\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{Simulator validity.} The long-term dynamics are assumed, not learned from data. Our conclusions concern the mechanism (when choice-dependent dynamics exist, RL can exploit them), not how strong such effects are on a real platform; this is why $s$ is a knob and $s=0$ is a control.
+\item \textbf{Effect size and seeds.} The $+11\%$ at $s=1$ is a few standard deviations over 3 seeds; the evidence is the monotone trend. RetailRocket uses one seed (paper: five) and the synthetic MDP five.
+\item \textbf{Learned agents versus a simple rule.} The rating heuristic beats all learned agents for $s>0$.
+\item \textbf{HIST head.} Broken by loss scale in our implementation (Section~\ref{sec:labarca}).
+\item \textbf{Method deviations.} SQN uses a Polyak-averaged target network with double-DQN action selection instead of two alternating networks; MNL-VQL is the linear version with $\bar\sigma=1$, tuned bonus scales and plans recomputed every 5 episodes.
+\item \textbf{Datasets.} Kaggle, GroupLens and Zenodo were not reachable; RetailRocket (a byte-identical events file) and MovieLens-1M come from public GitHub mirrors; KuaiRec was replaced by MovieLens-1M.
+\item \textbf{Slates.} All learned agents so far use $K=1$; the re-ranking extension is the main second-half experiment.
+\end{itemize}
+
+\section{Plan for the Second Half}\label{sec:plan}
+
+\begin{enumerate}
+\item \textbf{Regime map:} the RL advantage over slate size $K\in\{1,3,5,10\}$, strength $s$ and discount $\gamma$, compared with the toy-model prediction.
+\item \textbf{Neural MNL-Q re-ranker for $K>1$:} item-level choice and value heads plus the exact assortment solver to pick the slate, trained offline with a conservative penalty.
+\item \textbf{Baselines:} a PISDR-style offline RL re-ranker, SQN and EVAL heads, and the supervised model with a quality or diversity re-ranking rule.
+\item \textbf{Close the gap to the rating heuristic:} more and better-explored logs, slate-aware value targets, longer online training.
+\item \textbf{Ablations:} junk avoidance versus fatigue reduction, logging policy, candidate-set size, $\gamma$.
+\item \textbf{RetailRocket:} fix the HIST loss, run five seeds, and repeat with repeated items removed from the targets.
+\item \textbf{Theory and demo:} state the slate-size conjecture as a proposition; add the regime-map explorer to the dashboard.
+\end{enumerate}
+
+\bibliography{references}
+\bibliographystyle{apalike}
+
+\end{document}
