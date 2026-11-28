@@ -38,7 +38,9 @@ python scripts/sim_sanity.py            # S7: simulator reference policies
 python scripts/run_sim_m1.py            # S8: supervised vs RL at slate size 1
 python scripts/summarize.py             # S4/S5 tables + figure
 python report/build_report.py           # mid-sem report PDF (pandoc + Chromium)
-python scripts/train_demo_models.py && streamlit run app/demo.py
+python scripts/train_demo_models.py      # optional: checkpoints for K = 1, 3, 5 are committed
+streamlit run app/demo.py                # pages: Live session, Average over many users, Regime map, Results
+python scripts/run_sim_slate.py && python scripts/plot_regime_map.py   # regime map (K x s x 3 seeds)
 ```
 
 ## Deviations from the papers (and why)
