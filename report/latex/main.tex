@@ -304,9 +304,11 @@ Delivery & Report, slides, demo v0 & LaTeX report, end-semester slides, theory h
 \end{tabular}
 \end{table}
 
+\paragraph{Mid-semester feedback.} The main feedback at the mid-semester was to understand the theory in depth and not only to run the experiments. We addressed it by giving full proofs of Lemma~\ref{lem:sup} and Propositions~\ref{prop:dual}--\ref{prop:noadv}, the exact statements of the two theorems of \citet{labarca2024unexpected} that frame the question, a built-in control ($s=0$) that tests Proposition~\ref{prop:noadv}, and a test of the slate-size conjecture (Section~\ref{sec:slate}).
+
 \section{Demo}
 
-A Streamlit dashboard (\texttt{app/demo.py}) shows one simulated user with two recommenders side by side under identical random draws: per step the movie shown (junk flagged), the click probability, the click, the satisfaction and whether the user left, with totals for clicks, session length and first-step CTR, and a slider for $s$. A Results page collects the tables and figures of this report.
+A Streamlit dashboard (\texttt{app/demo.py}) has four pages. The live session shows one simulated user with two recommenders side by side under identical random draws, with sliders for the effect strength $s$ and the slate size $K\in\{1,3,5\}$: per step the slate (junk flagged, clicked movie marked), the click probability, the satisfaction and whether the user left. A second page averages the recommenders over up to 600 users, a third shows the regime map of Section~\ref{sec:slate}, and a fourth collects the tables and figures of this report.
 
 \section{Limitations and Deviations}\label{sec:limits}
 

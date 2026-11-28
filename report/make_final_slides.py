@@ -51,6 +51,7 @@ table(s, MX, TOP, CW, ["", "Before mid-semester", "After mid-semester (new)"], [
     ["Main result", "RL advantage grows with s: -4% to +11%", "Regime map over K and s: up to +47%"],
     ["Delivery", "Report, slides, demo v0", "LaTeX report, final slides, theory handbook"]],
     size=15, col_w=[2.0, 5.1, 5.0], row_h=0.55)
+callout(s, MX, Inches(6.0), CW, Inches(0.8), "Mid-semester feedback: know the theory in depth. Addressed with full proofs, a built-in control (s = 0), and a test of the slate-size conjecture.", size=16)
 slide_notes(s, "This is the slide the professor asked for. Before mid-semester: theory and the K = 1 evidence. After: the slate extension and the regime map, which are the new contributions, plus fixes to the reproduction.")
 
 # optional comments slide
