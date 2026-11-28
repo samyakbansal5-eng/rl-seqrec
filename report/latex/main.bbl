@@ -1,0 +1,56 @@
+\begin{thebibliography}{}
+
+\bibitem[Charnes and Cooper, 1962]{charnes1962programming}
+Charnes, A. and Cooper, W.~W. (1962).
+\newblock Programming with linear fractional functionals.
+\newblock {\em Naval Research Logistics Quarterly}, 9(3--4):181--186.
+
+\bibitem[Harper and Konstan, 2015]{harper2015movielens}
+Harper, F.~M. and Konstan, J.~A. (2015).
+\newblock The {MovieLens} datasets: History and context.
+\newblock {\em ACM Transactions on Interactive Intelligent Systems}, 5(4).
+
+\bibitem[Hidasi et~al., 2016]{hidasi2016session}
+Hidasi, B., Karatzoglou, A., Baltrunas, L., and Tikk, D. (2016).
+\newblock Session-based recommendations with recurrent neural networks.
+\newblock In {\em International Conference on Learning Representations (ICLR)}.
+
+\bibitem[Kang and McAuley, 2018]{kang2018self}
+Kang, W.-C. and McAuley, J. (2018).
+\newblock Self-attentive sequential recommendation.
+\newblock In {\em IEEE International Conference on Data Mining (ICDM)}.
+
+\bibitem[Kumar et~al., 2020]{kumar2020conservative}
+Kumar, A., Zhou, A., Tucker, G., and Levine, S. (2020).
+\newblock Conservative q-learning for offline reinforcement learning.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)}.
+
+\bibitem[Labarca et~al., 2024]{labarca2024unexpected}
+Labarca, {\'A}., Parra, D., and Toro~Icarte, R. (2024).
+\newblock On the unexpected effectiveness of reinforcement learning for
+  sequential recommendation.
+\newblock In {\em International Conference on Machine Learning (ICML)}.
+
+\bibitem[Lee and Oh, 2025]{lee2025combinatorial}
+Lee, J. and Oh, M. (2025).
+\newblock Combinatorial reinforcement learning with preference feedback.
+\newblock In {\em International Conference on Machine Learning (ICML)}.
+
+\bibitem[van Hasselt et~al., 2016]{vanhasselt2016double}
+van Hasselt, H., Guez, A., and Silver, D. (2016).
+\newblock Deep reinforcement learning with double q-learning.
+\newblock In {\em AAAI Conference on Artificial Intelligence}.
+
+\bibitem[Xin et~al., 2020]{xin2020self}
+Xin, X., Karatzoglou, A., Arapakis, I., and Jose, J.~M. (2020).
+\newblock Self-supervised reinforcement learning for recommender systems.
+\newblock In {\em ACM SIGIR Conference on Research and Development in
+  Information Retrieval}.
+
+\bibitem[Yuan et~al., 2024]{yuan2024pisdr}
+Yuan, Z., Wan, Q., Zhang, T., and Huo, C. (2024).
+\newblock {PISDR}: Page and item sequential decision for re-ranking based on
+  offline reinforcement learning.
+\newblock In {\em Asian Conference on Machine Learning (ACML)}.
+
+\end{thebibliography}

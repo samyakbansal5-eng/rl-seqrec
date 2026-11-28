@@ -43,19 +43,20 @@
 \maketitle
 
 \begin{abstract}
-A supervised sequential recommender is trained to predict the next click and therefore optimises short-term engagement, while a reinforcement-learning (RL) recommender maximises engagement over a whole session. We ask when the RL recommender actually wins. We place both inside one model, the combinatorial MDP with multinomial-logit (MNL) user choice of \citet{lee2025combinatorial}, in which the supervised recommender is exactly the myopic ($\gamma=0$) policy and the slate size $K$ is an explicit parameter. We prove that the myopic policy can be arbitrarily worse than the optimal one (Proposition~\ref{prop:dual}) and that it is optimal whenever the user's choice does not change their future (Proposition~\ref{prop:noadv}). We reproduce \citet{labarca2024unexpected} on RetailRocket and the synthetic experiment of \citet{lee2025combinatorial}, and build a MovieLens-1M user simulator with a knob $s$ for how strongly choices affect the user's future. In this simulator the advantage of our offline RL agent (MNL-Q) over a supervised model grows from $-4\%$ at $s=0$ to $+11\%$ at $s=1$ in clicks per session, as the theory predicts. We also report where our agents fall short and the plan for the slate ($K>1$) extension.
+A supervised sequential recommender is trained to predict the next click and therefore optimises short-term engagement, while a reinforcement-learning (RL) recommender maximises engagement over a whole session. We ask when the RL recommender actually wins. We place both inside one model, the combinatorial MDP with multinomial-logit (MNL) user choice of \citet{lee2025combinatorial}, in which the supervised recommender is exactly the myopic ($\gamma=0$) policy and the slate size $K$ is an explicit parameter. We prove that the myopic policy can be arbitrarily worse than the optimal one (Proposition~\ref{prop:dual}) and that it is optimal whenever the user's choice does not change their future (Proposition~\ref{prop:noadv}). We reproduce \citet{labarca2024unexpected} on RetailRocket and the synthetic experiment of \citet{lee2025combinatorial}, and build a MovieLens-1M user simulator with a knob $s$ for how strongly choices affect the user's future. In this simulator the advantage of our offline RL agent (MNL-Q) over a supervised model grows from $-4\%$ at $s=0$ to $+11\%$ at $s=1$ in clicks per session, as the theory predicts. We then extend the agent to slates of $K=3$ and $5$ items with an exact batched assortment solver and map the regime: the advantage grows with the slate size, reaching $+47\%$ at $K=5$, $s=1$, while at $s=0$ RL loses about $4\%$, as Proposition~\ref{prop:noadv} predicts. We also report where our agents fall short.
 \end{abstract}
 
 \section{Introduction}
 
 A recommender system chooses, from a large catalogue, the few items to show a user now. The standard supervised approach trains a sequential model on logged sessions to predict the next item, so it maximises short-term metrics such as click-through rate (CTR). RL instead maximises a discounted sum of future rewards, so it can give up a click now to keep the user engaged later. Clickbait illustrates the tension: it is very clickable, but it disappoints, lowers satisfaction and makes the user leave sooner.
 
-This report studies the question \emph{when does an RL recommender beat a supervised short-term recommender on long-term utility?} and the suggested extension to re-ranking, where several items are shown at once. Our contributions at the mid-semester stage are:
+This report studies the question \emph{when does an RL recommender beat a supervised short-term recommender on long-term utility?} and the suggested extension to re-ranking, where several items are shown at once. Our contributions are:
 \begin{enumerate}
 \item a single formulation in which the supervised recommender is the $\gamma=0$ policy of a combinatorial MDP with MNL choice, and two propositions that bound when RL can and cannot help (Sections~\ref{sec:form}--\ref{sec:props});
 \item reproductions of two reference papers that bracket the question (Sections~\ref{sec:labarca} and~\ref{sec:leeoh});
 \item a MovieLens-1M user simulator with a controlled long-term-effect strength, an offline RL agent that uses the MNL decomposition (MNL-Q), and a measurement of how the RL advantage grows with that strength (Sections~\ref{sec:sim} and~\ref{sec:m1});
-\item an honest account of negative results and limitations (Section~\ref{sec:limits}) and the plan for the second half (Section~\ref{sec:plan}).
+\item the slate extension after the mid-semester: an MNL-Q agent for slates of up to $K$ items and a regime map of its advantage over slate size and effect strength (Section~\ref{sec:slate});
+\item a clear account of what was done before and after the mid-semester (Section~\ref{sec:split}), negative results and limitations (Section~\ref{sec:limits}).
 \end{enumerate}
 All numbers in this report are produced by scripts in the accompanying code repository\footnote{\url{https://github.com/samyakbansal5-eng/rl-seqrec}}.
 
@@ -117,7 +118,7 @@ If for every $h$ and $s$ the transition does not depend on the chosen item, $p_h
 An RL recommender can improve long-term utility over a supervised one only if what the user picks changes the distribution of their future state (satisfaction, fatigue, leaving). The strength of this dependence is the first axis of our regime map.
 \end{corollary}
 
-\paragraph{Slate size (conjecture).} Consider good items (utility $v_g$, the user stays) and junk items (utility $v_j>v_g$, the user leaves with probability $p$ after clicking one; with probability $p_0$ after no click). A slate with $k$ junk and $K-k$ good items has click probability $c(k)=\frac{ke^{v_j}+(K-k)e^{v_g}}{1+ke^{v_j}+(K-k)e^{v_g}}$ and long-term value $V(k)=c(k)/(1-\gamma(1-e(k)))$ with exit probability $e(k)$. The myopic policy uses the largest feasible $k$; the best stationary policy maximises $V(k)$. We conjecture, and will test in the second half, that the RL advantage grows with $K$, since a larger slate gives the myopic policy more room for junk.
+\paragraph{Slate size (conjecture).} Consider good items (utility $v_g$, the user stays) and junk items (utility $v_j>v_g$, the user leaves with probability $p$ after clicking one; with probability $p_0$ after no click). A slate with $k$ junk and $K-k$ good items has click probability $c(k)=\frac{ke^{v_j}+(K-k)e^{v_g}}{1+ke^{v_j}+(K-k)e^{v_g}}$ and long-term value $V(k)=c(k)/(1-\gamma(1-e(k)))$ with exit probability $e(k)$. The myopic policy uses the largest feasible $k$; the best stationary policy maximises $V(k)$. We conjecture that the RL advantage grows with $K$, since a larger slate gives the myopic policy more room for junk; Section~\ref{sec:slate} tests this.
 
 \section{Reproduction 1: Labarca et al.\ on RetailRocket}\label{sec:labarca}
 
@@ -243,6 +244,66 @@ Oracle quality                    & $4.93\pm0.06$ & $3.31\pm0.02$ & $2.67\pm0.01
 \item \textbf{Negative results.} (a) A plain DQN over all 500 items was worse than supervised (about 1.05 clicks per session at $s=1$ in a single tuning run against 1.21 for supervised in that run): the maximum over hundreds of noisy Q-estimates picks overestimated items. Restricting it to the supervised top-20 fixed this, but at $s>0$ it only matches supervised after 3,000 interaction steps. (b) The heuristic ``highest estimated rating'' beats every learned agent for $s>0$ (1.62 at $s=1$), because it avoids low-rated movies by construction. Our RL agents learn the right direction but recover only part of the available gain (the quality oracle reaches 2.03).
 \end{enumerate}
 
+
+\section{Slate Sizes and the Regime Map}\label{sec:slate}
+
+\paragraph{Slate MNL-Q.} For $K>1$ the agent keeps the same three heads (choice utility $v$, value after a click $q_a$, value after no click $n$) and shows the slate maximising $Q(s,A)=(n+\sum_{a\in A}w_aq_a)/(1+\sum_{a\in A}w_a)$ with $w_a=e^{v(s,a)}$. The maximisation is the assortment problem of Section~\ref{sec:form}, solved for a whole batch at once by bisection on the optimal value: a slate with value at least $\lambda$ exists iff $n-\lambda+\sum_{\text{top }K}\max\{0,w_a(q_a-\lambda)\}\ge 0$. We check it against brute force on random instances. Training is offline on logged $K$-slates from the same popularity-based behaviour policy as before: the MNL log-loss for the choice head and temporal-difference targets for $q$ and $n$ with a Polyak-averaged target network; the next-state value is the best slate value under the target network. The supervised baseline shows the top-$K$ items by its click utility (the myopic policy of Lemma~\ref{lem:sup}). We run $K\in\{1,3,5\}$, $s\in\{0,0.25,0.5,1\}$ and three seeds.
+
+\begin{table}[t]
+\centering\small
+\caption{Advantage of MNL-Q over supervised top-$K$ in clicks per session (\%, mean $\pm$ std over 3 seeds).}\label{tab:regime}
+\begin{tabular}{lcccc}
+\toprule
+$K$ & $s=0$ & $s=0.25$ & $s=0.5$ & $s=1$\\
+\midrule
+1 & $-4.3\pm0.7$ & $-0.7\pm2.0$ & $+4.9\pm2.6$ & $+11.4\pm0.6$\\
+3 & $-3.7\pm1.2$ & $+1.1\pm1.6$ & $+5.2\pm4.1$ & $+27.0\pm1.8$\\
+5 & $-4.5\pm0.2$ & $+1.0\pm1.8$ & $+12.1\pm1.0$ & $+46.9\pm4.6$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_regime_map.png}
+\caption{Regime map: relative advantage of MNL-Q over supervised top-$K$ by slate size $K$ and effect strength $s$.}\label{fig:regime}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{Clicks per session at $s=1$ (3 seeds).}\label{tab:s1}
+\begin{tabular}{lcccc}
+\toprule
+$K$ & Supervised & MNL-Q & Highest est.\ rating & Oracle quality\\
+\midrule
+1 & 1.18 & 1.31 & 1.62 & 2.03\\
+3 & 2.19 & 2.78 & 3.66 & 4.54\\
+5 & 2.61 & 3.83 & 4.98 & 6.05\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Findings.} (1) At $s=0$ MNL-Q is 4--5\% worse for every $K$: the control of Proposition~\ref{prop:noadv}. (2) The advantage increases with $s$ for every $K$. (3) It also increases with $K$, which supports the slate-size conjecture: at $K=5$, $s=1$ the supervised slate contains $1.05$ junk clicks per session against $0.47$ for MNL-Q, and sessions last $7.5$ steps against $4.5$. (4) The learned agent still recovers only part of the available gain: the non-learned rating heuristic is better in every cell with $s>0$ (Table~\ref{tab:s1}). The sceptical reading is that the dynamics are ours; the supported claim is about the mechanism.
+
+\section{Before and After the Mid-Semester}\label{sec:split}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{0.2\textwidth}p{0.36\textwidth}p{0.36\textwidth}}
+\toprule
+ & Before mid-semester & After mid-semester\\
+\midrule
+Theory & Formulation, Lemma~1, Propositions~1--2 with proofs, slate-size toy model & Toy-model conjecture tested empirically (Section~\ref{sec:slate})\\
+Reproduction 1 & RetailRocket, 1 seed; HIST head broken & HIST loss fixed; extra seeds\\
+Reproduction 2 & Lee and Oh synthetic budget MDP & ---\\
+Simulator & MovieLens-1M simulator with strength $s$ & Used at $K=3,5$\\
+Agents & $K=1$: supervised, SQN-style, CQL, MNL-Q, online DQN & MNL-Q for slates with a batched exact solver\\
+Main result & MNL-Q advantage grows with $s$ ($-4\%$ to $+11\%$) & Regime map over $K$ and $s$ (up to $+47\%$)\\
+Delivery & Report, slides, demo v0 & LaTeX report, end-semester slides, theory handbook\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Demo}
 
 A Streamlit dashboard (\texttt{app/demo.py}) shows one simulated user with two recommenders side by side under identical random draws: per step the movie shown (junk flagged), the click probability, the click, the satisfaction and whether the user left, with totals for clicks, session length and first-step CTR, and a slider for $s$. A Results page collects the tables and figures of this report.
@@ -256,20 +317,19 @@ A Streamlit dashboard (\texttt{app/demo.py}) shows one simulated user with two r
 \item \textbf{HIST head.} Broken by loss scale in our implementation (Section~\ref{sec:labarca}).
 \item \textbf{Method deviations.} SQN uses a Polyak-averaged target network with double-DQN action selection instead of two alternating networks; MNL-VQL is the linear version with $\bar\sigma=1$, tuned bonus scales and plans recomputed every 5 episodes.
 \item \textbf{Datasets.} Kaggle, GroupLens and Zenodo were not reachable; RetailRocket (a byte-identical events file) and MovieLens-1M come from public GitHub mirrors; KuaiRec was replaced by MovieLens-1M.
-\item \textbf{Slates.} All learned agents so far use $K=1$; the re-ranking extension is the main second-half experiment.
+\item \textbf{Slates.} SQN-style, CQL and online DQN were run at $K=1$ only; at $K>1$ we compare supervised and MNL-Q.
+\item \textbf{Not done.} PISDR was not implemented, there is no discount ablation, and the learned agents do not beat the rating heuristic.
 \end{itemize}
 
-\section{Plan for the Second Half}\label{sec:plan}
+\section{Future Work}\label{sec:plan}
 
-\begin{enumerate}
-\item \textbf{Regime map:} the RL advantage over slate size $K\in\{1,3,5,10\}$, strength $s$ and discount $\gamma$, compared with the toy-model prediction.
-\item \textbf{Neural MNL-Q re-ranker for $K>1$:} item-level choice and value heads plus the exact assortment solver to pick the slate, trained offline with a conservative penalty.
-\item \textbf{Baselines:} a PISDR-style offline RL re-ranker, SQN and EVAL heads, and the supervised model with a quality or diversity re-ranking rule.
-\item \textbf{Close the gap to the rating heuristic:} more and better-explored logs, slate-aware value targets, longer online training.
-\item \textbf{Ablations:} junk avoidance versus fatigue reduction, logging policy, candidate-set size, $\gamma$.
-\item \textbf{RetailRocket:} fix the HIST loss, run five seeds, and repeat with repeated items removed from the targets.
-\item \textbf{Theory and demo:} state the slate-size conjecture as a proposition; add the regime-map explorer to the dashboard.
-\end{enumerate}
+\begin{itemize}
+\item Learn the long-term dynamics from data instead of assuming them, so the effect strength is estimated rather than a knob.
+\item Close the gap to the rating heuristic with better exploration in the logs and slate-aware value targets.
+\item Add a PISDR-style offline re-ranking baseline and the SQN-style and CQL agents at $K>1$.
+\item Ablate the discount $\gamma$, the logging policy and the candidate-set size.
+\item State the slate-size conjecture as a proposition.
+\end{itemize}
 
 \bibliography{references}
 \bibliographystyle{apalike}
