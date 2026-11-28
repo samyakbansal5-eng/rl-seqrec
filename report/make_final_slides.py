@@ -44,7 +44,7 @@ slide_notes(s, "Set up the tension with the clickbait example, then state the an
 s = new_slide("What was done before and after the mid-semester")
 table(s, MX, TOP, CW, ["", "Before mid-semester", "After mid-semester (new)"], [
     ["Theory", "Formulation, Lemma 1, Propositions 1 and 2 with proofs", "Slate-size conjecture tested empirically"],
-    ["Reproduction 1", "RetailRocket, 1 seed, HIST head broken", "HIST loss fixed (log scale), extra seed"],
+    ["Reproduction 1", "RetailRocket, 1 seed, HIST head broken", "HIST loss fixed (log scale), second seed"],
     ["Reproduction 2", "Lee and Oh synthetic MDP: MNL-VQL near optimal", "Unchanged"],
     ["Simulator", "MovieLens-1M, strength knob s", "Used at slate sizes K = 3 and 5"],
     ["Agents", "K = 1: supervised, SQN-style, CQL, MNL-Q, DQN", "MNL-Q for slates, batched exact solver"],
@@ -89,16 +89,17 @@ slide_notes(s, "Walk through both proofs briefly. Proposition 2 is a sufficient 
 
 # 7 reproduction 1
 s = new_slide("Reproduction 1: Labarca et al. on RetailRocket")
-table(s, MX, TOP, Inches(7.4), ["Model", "NDCG@20 (ours)", "Paper"], [
-    ["SASRec (CE)", "0.418", "0.218"], ["SASRec-SQN", "0.448", "0.263"], ["SASRec-EVAL", "0.450", "0.260"],
-    ["GRU4Rec (CE)", "0.342", "0.145"], ["GRU4Rec-SQN", "0.323", "0.174"], ["GRU4Rec-EVAL", "0.339", "0.176"]],
-    size=15, col_w=[3.0, 2.4, 2.0], row_h=0.5)
+table(s, MX, TOP, Inches(7.4), ["Model", "NDCG@20 (ours, 2 seeds)", "Paper"], [
+    ["SASRec (CE)", "0.414", "0.218"], ["SASRec-SQN", "0.448", "0.263"], ["SASRec-EVAL", "0.449", "0.260"], ["SASRec-HIST", "0.445", "0.257"],
+    ["GRU4Rec (CE)", "0.341", "0.145"], ["GRU4Rec-SQN", "0.325", "0.174"], ["GRU4Rec-EVAL", "0.341", "0.176"], ["GRU4Rec-HIST", "0.343", "0.177"]],
+    size=14, col_w=[2.8, 2.8, 1.8], row_h=0.45)
 bullets(s, Inches(8.3), TOP, Inches(4.5), Inches(4.8), [
-    "SQN and EVAL beat CE on SASRec (+7%, +8%).",
-    "EVAL has no RL, yet matches SQN: the gain is representation learning.",
-    "Absolute numbers are 2x the paper: 67% of purchases repeat the last viewed item.",
-    "HIST failed from a loss-scale bug; fixed with log(1+n)."], size=17, gap=10)
-slide_notes(s, "Purchase NDCG@20, one seed for the table shown. Theorem 4.4 of the paper says CE is optimal on next-item metrics, so RL gains cannot come from better policies.")
+    "On SASRec, SQN, EVAL and HIST all beat CE by +7% to +8%.",
+    "EVAL and HIST have no RL, yet match SQN: the gain is representation learning.",
+    "GRU4Rec shows no gain: this part does not reproduce.",
+    "HIST was broken at mid-semester (loss scale); fixed with log(1+n).",
+    "Absolute numbers are 2x the paper: 67% of purchases repeat the last viewed item."], size=16, gap=9)
+slide_notes(s, "Purchase NDCG@20, mean of 2 seeds; spread below 0.005. Theorem 4.4 of the paper says CE is optimal on next-item metrics, so RL gains cannot come from better policies.")
 
 # 8 reproduction 2
 s = new_slide("Reproduction 2: Lee and Oh synthetic budget MDP")

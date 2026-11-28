@@ -122,28 +122,28 @@ An RL recommender can improve long-term utility over a supervised one only if wh
 
 \section{Reproduction 1: Labarca et al.\ on RetailRocket}\label{sec:labarca}
 
-\paragraph{Setup.} We follow \citet{labarca2024unexpected}: views are clicks and add-to-cart events are purchases; sessions and items with at most two interactions are removed; the split is 80/10/10 by time. Our statistics match the paper's: 195,524 sessions, 70,852 items and 57,269 purchases. GRU4Rec and SASRec (hidden size 64, state length 10) are trained with heads CE, SQN, EVAL and HIST, $\gamma=0.5$, learning rate 0.005, batch 256, with model selection on validation purchase NDCG@20 and full-ranking HR@$k$ and NDCG@$k$ on test. The grid ran on a Colab GPU with one seed (the paper uses five).
+\paragraph{Setup.} We follow \citet{labarca2024unexpected}: views are clicks and add-to-cart events are purchases; sessions and items with at most two interactions are removed; the split is 80/10/10 by time. Our statistics match the paper's: 195,524 sessions, 70,852 items and 57,269 purchases. GRU4Rec and SASRec (hidden size 64, state length 10) are trained with heads CE, SQN, EVAL and HIST, $\gamma=0.5$, learning rate 0.005, batch 256, with model selection on validation purchase NDCG@20 and full-ranking HR@$k$ and NDCG@$k$ on test. The grid ran on a Colab GPU with two seeds (the paper uses five).
 
 \begin{table}[t]
 \centering\small
-\caption{RetailRocket, test purchase metrics (one seed). ``Paper'' is purchase NDCG@20 reported by \citet{labarca2024unexpected}; epoch is the best validation epoch.}\label{tab:nip}
-\begin{tabular}{lcccccc}
+\caption{RetailRocket, test purchase metrics, mean over 2 seeds. ``Paper'' is purchase NDCG@20 reported by \citet{labarca2024unexpected}.}\label{tab:nip}
+\begin{tabular}{lccccc}
 \toprule
-Model & epoch & HR@5 & NDCG@5 & HR@20 & NDCG@20 & Paper NDCG@20\\
+Model & HR@5 & NDCG@5 & HR@20 & NDCG@20 & Paper NDCG@20\\
 \midrule
-GRU4Rec (CE)   & 2  & 0.382 & 0.320 & 0.460 & 0.342 & 0.145\\
-GRU4Rec-SQN    & 5  & 0.352 & 0.300 & 0.431 & 0.323 & 0.174\\
-GRU4Rec-EVAL   & 3  & 0.376 & 0.317 & 0.450 & 0.339 & 0.176\\
-GRU4Rec-HIST   & 13 & 0.171 & 0.144 & 0.215 & 0.157 & 0.177\\
-SASRec (CE)    & 3  & 0.476 & 0.394 & 0.558 & 0.418 & 0.218\\
-SASRec-SQN     & 5  & 0.495 & 0.428 & 0.564 & 0.448 & 0.263\\
-SASRec-EVAL    & 5  & 0.500 & 0.426 & 0.581 & 0.450 & 0.260\\
-SASRec-HIST    & 3  & 0.164 & 0.138 & 0.213 & 0.152 & 0.257\\
+GRU4Rec (CE)   & 0.382 & 0.319 & 0.458 & 0.341 & 0.145\\
+GRU4Rec-SQN    & 0.356 & 0.304 & 0.428 & 0.325 & 0.174\\
+GRU4Rec-EVAL   & 0.377 & 0.319 & 0.451 & 0.341 & 0.176\\
+GRU4Rec-HIST   & 0.383 & 0.321 & 0.458 & 0.343 & 0.177\\
+SASRec (CE)    & 0.470 & 0.390 & 0.554 & 0.414 & 0.218\\
+SASRec-SQN     & 0.495 & 0.428 & 0.562 & 0.448 & 0.263\\
+SASRec-EVAL    & 0.498 & 0.427 & 0.572 & 0.449 & 0.260\\
+SASRec-HIST    & 0.499 & 0.421 & 0.578 & 0.445 & 0.257\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Results.} The main finding reproduces for SASRec: SQN and EVAL both beat CE (purchase NDCG@20 0.448 and 0.450 against 0.418, about $+7\%$ and $+8\%$), and EVAL, which involves no RL, is as good as SQN. For GRU4Rec we see no gain (CE 0.342, SQN 0.323, EVAL 0.339); with one seed and differences of 1--6\% this may be noise. HIST fails in our implementation (about 0.15): it regresses the raw interaction count (clipped at 50) with squared error, whose scale swamps the CE loss. This is an implementation issue on our side, not evidence against the paper; predicting $\log(1+n)$ or down-weighting the loss is the planned fix.
+\paragraph{Results.} The main finding reproduces for SASRec: SQN, EVAL and HIST all beat CE (purchase NDCG@20 0.448, 0.449 and 0.445 against 0.414, about $+8\%$, $+8\%$ and $+7\%$), and EVAL and HIST, which involve no RL, are as good as SQN. The seed-to-seed spread is below 0.005, so these gains are well outside noise. For GRU4Rec we see no gain (CE 0.341, EVAL 0.341, HIST 0.343, SQN 0.325, which is $5\%$ worse); the paper reports gains for all heads on GRU4Rec, so this part does not reproduce. The HIST head, which was broken at mid-semester (about 0.15), works after the fix: it regressed the raw interaction count, whose scale swamped the CE loss, and regressing $\log(1+n)$ repairs it.
 
 \paragraph{Absolute numbers.} Our purchase metrics are about twice the paper's. We traced this to repeat consumption: 67\% of purchase targets in our test set are the item viewed immediately before (view, then add-to-cart), and 73\% appear in the 10-item history (24\% and 37\% for click targets). A model that learns ``recommend what was just viewed'' scores highly on purchases. We therefore reproduce the protocol and compare heads relative to each other.
 
@@ -294,7 +294,7 @@ $K$ & Supervised & MNL-Q & Highest est.\ rating & Oracle quality\\
  & Before mid-semester & After mid-semester\\
 \midrule
 Theory & Formulation, Lemma~1, Propositions~1--2 with proofs, slate-size toy model & Toy-model conjecture tested empirically (Section~\ref{sec:slate})\\
-Reproduction 1 & RetailRocket, 1 seed; HIST head broken & HIST loss fixed; extra seeds\\
+Reproduction 1 & RetailRocket, 1 seed; HIST head broken & HIST loss fixed (now matches SQN); second seed\\
 Reproduction 2 & Lee and Oh synthetic budget MDP & ---\\
 Simulator & MovieLens-1M simulator with strength $s$ & Used at $K=3,5$\\
 Agents & $K=1$: supervised, SQN-style, CQL, MNL-Q, online DQN & MNL-Q for slates with a batched exact solver\\
@@ -312,9 +312,9 @@ A Streamlit dashboard (\texttt{app/demo.py}) shows one simulated user with two r
 
 \begin{itemize}
 \item \textbf{Simulator validity.} The long-term dynamics are assumed, not learned from data. Our conclusions concern the mechanism (when choice-dependent dynamics exist, RL can exploit them), not how strong such effects are on a real platform; this is why $s$ is a knob and $s=0$ is a control.
-\item \textbf{Effect size and seeds.} The $+11\%$ at $s=1$ is a few standard deviations over 3 seeds; the evidence is the monotone trend. RetailRocket uses one seed (paper: five) and the synthetic MDP five.
+\item \textbf{Effect size and seeds.} The simulator results use 3 seeds, and the evidence is the monotone trend over $s$ and $K$. RetailRocket uses two seeds (paper: five) and the synthetic MDP five.
 \item \textbf{Learned agents versus a simple rule.} The rating heuristic beats all learned agents for $s>0$.
-\item \textbf{HIST head.} Broken by loss scale in our implementation (Section~\ref{sec:labarca}).
+\item \textbf{GRU4Rec.} The paper's gains on GRU4Rec do not reproduce (Section~\ref{sec:labarca}).
 \item \textbf{Method deviations.} SQN uses a Polyak-averaged target network with double-DQN action selection instead of two alternating networks; MNL-VQL is the linear version with $\bar\sigma=1$, tuned bonus scales and plans recomputed every 5 episodes.
 \item \textbf{Datasets.} Kaggle, GroupLens and Zenodo were not reachable; RetailRocket (a byte-identical events file) and MovieLens-1M come from public GitHub mirrors; KuaiRec was replaced by MovieLens-1M.
 \item \textbf{Slates.} SQN-style, CQL and online DQN were run at $K=1$ only; at $K>1$ we compare supervised and MNL-Q.
