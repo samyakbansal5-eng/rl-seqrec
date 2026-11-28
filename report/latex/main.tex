@@ -35,8 +35,7 @@
 \title{When Does Reinforcement Learning Beat a Supervised Recommender on Long-Term Utility?}
 
 \author{{Samyak Bansal} \\
-	Roll Number: \textit{[to be filled]}\\
-    Department: \textit{[to be filled]}
+	ID: 2023A7PS0625
 }
 
 \begin{document}
@@ -68,7 +67,7 @@ All numbers in this report are produced by scripts in the accompanying code repo
 
 \paragraph{Combinatorial RL with MNL feedback.} \citet{lee2025combinatorial} study an MDP in which the agent offers a slate (assortment), the user picks one item or nothing according to an MNL model, and the next state depends on the pick. Their MNL-VQL algorithm learns the choice parameter online, learns item-level values, and chooses slates by assortment optimisation, with regret guarantees.
 
-\paragraph{Offline RL and re-ranking.} Offline RL learns from logged data only and must avoid over-trusting actions absent from the logs; conservative Q-learning (CQL) \citep{kumar2020conservative} penalises Q-values of such actions. PISDR \citep{yuan2024pisdr} re-ranks pages of items with an offline, decision-transformer style model; we plan a simplified PISDR-style baseline for the second half but have not implemented it.
+\paragraph{Offline RL and re-ranking.} Offline RL learns from logged data only and must avoid over-trusting actions absent from the logs; conservative Q-learning (CQL) \citep{kumar2020conservative} penalises Q-values of such actions. PISDR \citep{yuan2024pisdr} re-ranks pages of items with an offline actor--critic that corrects extrapolation error using page-level and item-level history; we have not implemented it and treat it as related work.
 
 \section{Problem Formulation}\label{sec:form}
 

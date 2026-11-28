@@ -1,0 +1,159 @@
+K=1 s=0.0 seed=0: 152682 logged transitions (17s)
+  popular    ctr1 0.217  return 3.01  len 15.6  junk 0.00
+  rating     ctr1 0.295  return 4.18  len 15.6  junk 0.21
+  supervised ctr1 0.292  return 4.07  len 15.6  junk 2.01
+  mnlq       ctr1 0.277  return 3.89  len 15.6  junk 1.79
+  myopic     ctr1 0.451  return 6.11  len 15.6  junk 5.02
+  quality    ctr1 0.338  return 4.86  len 15.6  junk 0.00
+K=1 s=0.25 seed=0: 100870 logged transitions (17s)
+  popular    ctr1 0.217  return 2.06  len 10.8  junk 0.00
+  rating     ctr1 0.295  return 2.76  len 10.9  junk 0.13
+  supervised ctr1 0.289  return 2.46  len 9.8  junk 1.10
+  mnlq       ctr1 0.286  return 2.51  len 10.2  junk 0.90
+  myopic     ctr1 0.451  return 3.29  len 8.6  junk 2.69
+  quality    ctr1 0.338  return 3.28  len 11.3  junk 0.00
+K=1 s=0.5 seed=0: 74929 logged transitions (16s)
+  popular    ctr1 0.217  return 1.62  len 8.5  junk 0.00
+  rating     ctr1 0.295  return 2.19  len 9.0  junk 0.09
+  supervised ctr1 0.292  return 1.77  len 7.1  junk 0.86
+  mnlq       ctr1 0.277  return 1.92  len 7.9  junk 0.49
+  myopic     ctr1 0.451  return 2.24  len 5.8  junk 1.82
+  quality    ctr1 0.338  return 2.68  len 9.9  junk 0.00
+K=1 s=1.0 seed=0: 51366 logged transitions (15s)
+  popular    ctr1 0.217  return 1.19  len 6.4  junk 0.00
+  rating     ctr1 0.295  return 1.60  len 7.3  junk 0.06
+  supervised ctr1 0.291  return 1.21  len 4.8  junk 0.53
+  mnlq       ctr1 0.281  return 1.35  len 5.8  junk 0.33
+  myopic     ctr1 0.451  return 1.42  len 3.5  junk 1.18
+  quality    ctr1 0.338  return 2.05  len 8.6  junk 0.00
+K=3 s=0.0 seed=0: 152682 logged transitions (16s)
+  popular    ctr1 0.459  return 6.39  len 15.6  junk 0.00
+  rating     ctr1 0.546  return 8.11  len 15.6  junk 0.41
+  supervised ctr1 0.541  return 7.87  len 15.6  junk 3.98
+  mnlq       ctr1 0.492  return 7.46  len 15.6  junk 2.76
+  myopic     ctr1 0.684  return 10.13  len 15.6  junk 7.96
+  quality    ctr1 0.592  return 8.89  len 15.6  junk 0.00
+K=3 s=0.25 seed=0: 100455 logged transitions (17s)
+  popular    ctr1 0.459  return 4.31  len 11.1  junk 0.00
+  rating     ctr1 0.546  return 5.55  len 11.4  junk 0.23
+  supervised ctr1 0.544  return 4.46  len 9.3  junk 2.06
+  mnlq       ctr1 0.511  return 4.59  len 9.9  junk 1.49
+  myopic     ctr1 0.684  return 4.96  len 7.9  junk 3.77
+  quality    ctr1 0.592  return 6.34  len 12.0  junk 0.00
+K=3 s=0.5 seed=0: 76149 logged transitions (16s)
+  popular    ctr1 0.459  return 3.55  len 9.3  junk 0.00
+  rating     ctr1 0.546  return 4.64  len 10.2  junk 0.17
+  supervised ctr1 0.546  return 3.19  len 6.8  junk 1.34
+  mnlq       ctr1 0.513  return 3.41  len 7.6  junk 0.99
+  myopic     ctr1 0.684  return 3.33  len 5.3  junk 2.45
+  quality    ctr1 0.592  return 5.55  len 11.4  junk 0.00
+K=3 s=1.0 seed=0: 55378 logged transitions (16s)
+  popular    ctr1 0.459  return 2.79  len 8.0  junk 0.00
+  rating     ctr1 0.546  return 3.74  len 9.3  junk 0.12
+  supervised ctr1 0.550  return 2.17  len 4.6  junk 0.92
+  mnlq       ctr1 0.495  return 2.73  len 6.7  junk 0.45
+  myopic     ctr1 0.684  return 2.15  len 3.4  junk 1.53
+  quality    ctr1 0.592  return 4.63  len 11.1  junk 0.00
+K=5 s=0.0 seed=0: 152682 logged transitions (18s)
+  popular    ctr1 0.551  return 8.40  len 15.6  junk 0.00
+  rating     ctr1 0.660  return 9.96  len 15.6  junk 0.52
+  supervised ctr1 0.661  return 9.77  len 15.6  junk 4.95
+  mnlq       ctr1 0.619  return 9.30  len 15.6  junk 3.28
+  myopic     ctr1 0.771  return 11.67  len 15.6  junk 8.95
+  quality    ctr1 0.699  return 10.64  len 15.6  junk 0.00
+K=5 s=0.25 seed=0: 100295 logged transitions (16s)
+  popular    ctr1 0.551  return 5.75  len 11.2  junk 0.00
+  rating     ctr1 0.660  return 7.01  len 11.6  junk 0.28
+  supervised ctr1 0.659  return 5.50  len 9.1  junk 2.39
+  mnlq       ctr1 0.612  return 5.70  len 9.8  junk 1.69
+  myopic     ctr1 0.771  return 5.63  len 7.7  junk 4.11
+  quality    ctr1 0.699  return 7.93  len 12.3  junk 0.00
+K=5 s=0.5 seed=0: 76490 logged transitions (15s)
+  popular    ctr1 0.551  return 4.79  len 9.7  junk 0.00
+  rating     ctr1 0.660  return 6.08  len 10.6  junk 0.21
+  supervised ctr1 0.650  return 3.91  len 6.6  junk 1.60
+  mnlq       ctr1 0.596  return 4.33  len 7.8  junk 1.13
+  myopic     ctr1 0.771  return 3.77  len 5.2  junk 2.64
+  quality    ctr1 0.699  return 7.08  len 11.8  junk 0.00
+K=5 s=1.0 seed=0: 57730 logged transitions (15s)
+  popular    ctr1 0.551  return 3.82  len 8.5  junk 0.00
+  rating     ctr1 0.660  return 5.06  len 10.0  junk 0.15
+  supervised ctr1 0.658  return 2.72  len 4.6  junk 1.06
+  mnlq       ctr1 0.609  return 3.91  len 7.5  junk 0.51
+  myopic     ctr1 0.771  return 2.41  len 3.3  junk 1.63
+  quality    ctr1 0.699  return 6.14  len 11.7  junk 0.00
+| K | strength s | agent | first-slate CTR | clicks / session | session length | junk clicks | seeds |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 0.0 | Popularity | 0.217 | 3.05 ± 0.04 | 15.7 | 0.00 | 3 |
+| 1 | 0.0 | Highest estimated rating | 0.295 | 4.25 ± 0.05 | 15.7 | 0.23 | 3 |
+| 1 | 0.0 | Supervised (CE, top-K) | 0.290 | 4.06 ± 0.01 | 15.7 | 1.91 | 3 |
+| 1 | 0.0 | Offline RL (MNL-Q slate, ours) | 0.273 | 3.89 ± 0.03 | 15.7 | 1.66 | 3 |
+| 1 | 0.0 | Oracle myopic | 0.450 | 6.17 ± 0.07 | 15.7 | 5.05 | 3 |
+| 1 | 0.0 | Oracle quality | 0.338 | 4.93 ± 0.06 | 15.7 | 0.00 | 3 |
+| 1 | 0.25 | Popularity | 0.217 | 2.08 ± 0.01 | 10.8 | 0.00 | 3 |
+| 1 | 0.25 | Highest estimated rating | 0.295 | 2.79 ± 0.02 | 10.9 | 0.14 | 3 |
+| 1 | 0.25 | Supervised (CE, top-K) | 0.291 | 2.47 ± 0.02 | 9.8 | 1.11 | 3 |
+| 1 | 0.25 | Offline RL (MNL-Q slate, ours) | 0.279 | 2.45 ± 0.04 | 10.1 | 0.88 | 3 |
+| 1 | 0.25 | Oracle myopic | 0.450 | 3.30 ± 0.04 | 8.6 | 2.70 | 3 |
+| 1 | 0.25 | Oracle quality | 0.338 | 3.31 ± 0.02 | 11.3 | 0.00 | 3 |
+| 1 | 0.5 | Popularity | 0.217 | 1.61 ± 0.01 | 8.4 | 0.00 | 3 |
+| 1 | 0.5 | Highest estimated rating | 0.295 | 2.20 ± 0.01 | 8.9 | 0.10 | 3 |
+| 1 | 0.5 | Supervised (CE, top-K) | 0.290 | 1.76 ± 0.02 | 7.0 | 0.83 | 3 |
+| 1 | 0.5 | Offline RL (MNL-Q slate, ours) | 0.272 | 1.84 ± 0.05 | 7.7 | 0.50 | 3 |
+| 1 | 0.5 | Oracle myopic | 0.450 | 2.25 ± 0.02 | 5.8 | 1.83 | 3 |
+| 1 | 0.5 | Oracle quality | 0.338 | 2.67 ± 0.01 | 9.7 | 0.00 | 3 |
+| 1 | 1.0 | Popularity | 0.217 | 1.18 ± 0.01 | 6.4 | 0.00 | 3 |
+| 1 | 1.0 | Highest estimated rating | 0.295 | 1.62 ± 0.02 | 7.3 | 0.07 | 3 |
+| 1 | 1.0 | Supervised (CE, top-K) | 0.299 | 1.18 ± 0.05 | 4.6 | 0.58 | 3 |
+| 1 | 1.0 | Offline RL (MNL-Q slate, ours) | 0.275 | 1.31 ± 0.05 | 5.7 | 0.33 | 3 |
+| 1 | 1.0 | Oracle myopic | 0.450 | 1.42 ± 0.03 | 3.5 | 1.17 | 3 |
+| 1 | 1.0 | Oracle quality | 0.338 | 2.03 ± 0.04 | 8.5 | 0.00 | 3 |
+| 3 | 0.0 | Popularity | 0.458 | 6.44 ± 0.04 | 15.7 | 0.00 | 3 |
+| 3 | 0.0 | Highest estimated rating | 0.546 | 8.14 ± 0.04 | 15.7 | 0.44 | 3 |
+| 3 | 0.0 | Supervised (CE, top-K) | 0.537 | 7.84 ± 0.02 | 15.7 | 3.70 | 3 |
+| 3 | 0.0 | Offline RL (MNL-Q slate, ours) | 0.498 | 7.55 ± 0.07 | 15.7 | 3.22 | 3 |
+| 3 | 0.0 | Oracle myopic | 0.683 | 10.16 ± 0.05 | 15.7 | 7.97 | 3 |
+| 3 | 0.0 | Oracle quality | 0.591 | 8.93 ± 0.05 | 15.7 | 0.00 | 3 |
+| 3 | 0.25 | Popularity | 0.458 | 4.34 ± 0.03 | 11.1 | 0.00 | 3 |
+| 3 | 0.25 | Highest estimated rating | 0.546 | 5.55 ± 0.02 | 11.4 | 0.25 | 3 |
+| 3 | 0.25 | Supervised (CE, top-K) | 0.539 | 4.43 ± 0.05 | 9.2 | 2.06 | 3 |
+| 3 | 0.25 | Offline RL (MNL-Q slate, ours) | 0.504 | 4.48 ± 0.12 | 9.7 | 1.54 | 3 |
+| 3 | 0.25 | Oracle myopic | 0.683 | 4.95 ± 0.05 | 7.9 | 3.77 | 3 |
+| 3 | 0.25 | Oracle quality | 0.591 | 6.34 ± 0.01 | 12.0 | 0.00 | 3 |
+| 3 | 0.5 | Popularity | 0.458 | 3.51 ± 0.03 | 9.2 | 0.00 | 3 |
+| 3 | 0.5 | Highest estimated rating | 0.546 | 4.60 ± 0.03 | 10.0 | 0.17 | 3 |
+| 3 | 0.5 | Supervised (CE, top-K) | 0.540 | 3.17 ± 0.03 | 6.7 | 1.34 | 3 |
+| 3 | 0.5 | Offline RL (MNL-Q slate, ours) | 0.507 | 3.34 ± 0.11 | 7.4 | 1.05 | 3 |
+| 3 | 0.5 | Oracle myopic | 0.683 | 3.30 ± 0.03 | 5.2 | 2.44 | 3 |
+| 3 | 0.5 | Oracle quality | 0.591 | 5.49 ± 0.05 | 11.2 | 0.00 | 3 |
+| 3 | 1.0 | Popularity | 0.458 | 2.73 ± 0.07 | 7.8 | 0.00 | 3 |
+| 3 | 1.0 | Highest estimated rating | 0.546 | 3.66 ± 0.08 | 9.1 | 0.12 | 3 |
+| 3 | 1.0 | Supervised (CE, top-K) | 0.540 | 2.19 ± 0.01 | 4.7 | 0.87 | 3 |
+| 3 | 1.0 | Offline RL (MNL-Q slate, ours) | 0.492 | 2.78 ± 0.06 | 6.8 | 0.40 | 3 |
+| 3 | 1.0 | Oracle myopic | 0.683 | 2.09 ± 0.05 | 3.3 | 1.51 | 3 |
+| 3 | 1.0 | Oracle quality | 0.591 | 4.54 ± 0.11 | 10.8 | 0.00 | 3 |
+| 5 | 0.0 | Popularity | 0.551 | 8.43 ± 0.03 | 15.7 | 0.00 | 3 |
+| 5 | 0.0 | Highest estimated rating | 0.659 | 10.02 ± 0.05 | 15.7 | 0.55 | 3 |
+| 5 | 0.0 | Supervised (CE, top-K) | 0.657 | 9.80 ± 0.04 | 15.7 | 4.89 | 3 |
+| 5 | 0.0 | Offline RL (MNL-Q slate, ours) | 0.614 | 9.36 ± 0.04 | 15.7 | 3.61 | 3 |
+| 5 | 0.0 | Oracle myopic | 0.770 | 11.70 ± 0.06 | 15.7 | 8.97 | 3 |
+| 5 | 0.0 | Oracle quality | 0.698 | 10.69 ± 0.05 | 15.7 | 0.00 | 3 |
+| 5 | 0.25 | Popularity | 0.551 | 5.76 ± 0.03 | 11.2 | 0.00 | 3 |
+| 5 | 0.25 | Highest estimated rating | 0.659 | 6.98 ± 0.04 | 11.5 | 0.30 | 3 |
+| 5 | 0.25 | Supervised (CE, top-K) | 0.657 | 5.48 ± 0.08 | 9.1 | 2.33 | 3 |
+| 5 | 0.25 | Offline RL (MNL-Q slate, ours) | 0.604 | 5.53 ± 0.15 | 9.8 | 1.61 | 3 |
+| 5 | 0.25 | Oracle myopic | 0.770 | 5.65 ± 0.03 | 7.7 | 4.13 | 3 |
+| 5 | 0.25 | Oracle quality | 0.698 | 7.91 ± 0.01 | 12.3 | 0.00 | 3 |
+| 5 | 0.5 | Popularity | 0.551 | 4.73 ± 0.05 | 9.6 | 0.00 | 3 |
+| 5 | 0.5 | Highest estimated rating | 0.659 | 6.00 ± 0.07 | 10.5 | 0.21 | 3 |
+| 5 | 0.5 | Supervised (CE, top-K) | 0.655 | 3.80 ± 0.07 | 6.4 | 1.66 | 3 |
+| 5 | 0.5 | Offline RL (MNL-Q slate, ours) | 0.596 | 4.26 ± 0.05 | 7.7 | 1.04 | 3 |
+| 5 | 0.5 | Oracle myopic | 0.770 | 3.73 ± 0.06 | 5.1 | 2.63 | 3 |
+| 5 | 0.5 | Oracle quality | 0.698 | 7.01 ± 0.05 | 11.6 | 0.00 | 3 |
+| 5 | 1.0 | Popularity | 0.551 | 3.82 ± 0.00 | 8.5 | 0.00 | 1 |
+| 5 | 1.0 | Highest estimated rating | 0.660 | 5.06 ± 0.00 | 10.0 | 0.15 | 1 |
+| 5 | 1.0 | Supervised (CE, top-K) | 0.658 | 2.72 ± 0.00 | 4.6 | 1.06 | 1 |
+| 5 | 1.0 | Offline RL (MNL-Q slate, ours) | 0.609 | 3.91 ± 0.00 | 7.5 | 0.51 | 1 |
+| 5 | 1.0 | Oracle myopic | 0.771 | 2.41 ± 0.00 | 3.3 | 1.63 | 1 |
+| 5 | 1.0 | Oracle quality | 0.699 | 6.14 ± 0.00 | 11.7 | 0.00 | 1 |
+
