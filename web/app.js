@@ -62,7 +62,7 @@ function render() {
     }
     $("c-" + id).textContent = clicks; $("l-" + id).textContent = n; $("j-" + id).textContent = junk;
     spark(id, tr, n);
-    if (t > tr.length) { over.innerHTML = `Viewer left after ${tr.length} steps<small>${clicks} clicks · ${junk} clickbait</small>`; over.classList.add("show"); }
+    if (t > tr.length) { over.innerHTML = `Viewer left after ${tr.length} step${tr.length===1?"":"s"}<small>${clicks} click${clicks===1?"":"s"} · ${junk} clickbait</small>`; over.classList.add("show"); }
   }
   const v = $("verdict"), a = res.supervised, b = res.rl;
   if (a.done && b.done && t > Math.max(a.len, b.len)) {
