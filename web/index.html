@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecFlix: RL vs Supervised Recommender</title>
+<meta name="description" content="Side-by-side replay of a supervised and an RL recommender on simulated users, built from the project RL for Sequential Recommendation.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="nav">
+  <div class="logo">RECFLIX</div>
+  <nav><a href="#live">Live compare</a><a href="#avg">Average</a><a href="#regime">Regime map</a><a href="#how">How it works</a></nav>
+  <div class="who">Samyak Bansal · 2023A7PS0625</div>
+</header>
+
+<section class="hero">
+  <h1>Clicks now, or engagement later?</h1>
+  <p>Two recommenders serve the same simulated viewer with identical random draws. The <b>supervised</b> one predicts the next click.
+     The <b>RL</b> one plans for the whole session. Watch what clickbait does.</p>
+</section>
+
+<section id="live" class="panel">
+  <div class="controls">
+    <div class="ctl"><label>Long-term effect strength <i>s</i></label><div class="pills" id="pill-s"></div></div>
+    <div class="ctl"><label>Slate size <i>K</i> (titles shown at once)</label><div class="pills" id="pill-k"></div></div>
+    <div class="ctl"><label>Viewer</label><div class="pills" id="pill-u"></div></div>
+    <div class="ctl"><label>Playback</label>
+      <div class="pills">
+        <button id="play" class="btn red">Pause</button><button id="step" class="btn">Step</button>
+        <button id="restart" class="btn">Restart</button>
+        <select id="speed"><option value="1800">Slow</option><option value="1100" selected>Normal</option><option value="500">Fast</option></select>
+      </div></div>
+  </div>
+  <p class="hint" id="hint"></p>
+  <div class="screens">
+    <div class="screen" id="scr-supervised"></div>
+    <div class="screen" id="scr-rl"></div>
+  </div>
+  <div id="verdict" class="verdict"></div>
+</section>
+
+<section id="avg" class="panel">
+  <h2>Across 300 viewers</h2>
+  <p class="sub" id="avg-sub"></p>
+  <div id="avg-bars" class="bars"></div>
+</section>
+
+<section id="regime" class="panel">
+  <h2>Regime map: when does RL win?</h2>
+  <p class="sub">Relative gain of the RL agent over the supervised one in clicks per session (3 seeds). Click a cell to replay it. Red means supervised wins, blue means RL wins.</p>
+  <div id="heat" class="heat"></div>
+  <p class="sub small">The grid is the project's main result: with no long-term effects (s = 0) RL loses about 4%; the advantage grows with both the effect strength and the slate size, up to +47%. Cells at s = 0.25 are shown but have no replay (replay uses s = 0, 0.5, 1).</p>
+</section>
+
+<section id="how" class="panel">
+  <h2>How it works</h2>
+  <div class="cards3">
+    <div class="card3"><h3>The viewer</h3><p>A simulated MovieLens user chooses with a multinomial-logit model, including the option to click nothing. A hidden satisfaction drops after clickbait and the viewer can leave.</p></div>
+    <div class="card3"><h3>Supervised</h3><p>Shows the K titles most likely to be clicked now. By Lemma 1 of the report this is exactly the myopic (discount 0) policy.</p></div>
+    <div class="card3"><h3>RL (MNL-Q)</h3><p>Learns the long-term value of a click and of no click offline, then picks the best slate with an exact assortment solver. Proposition 2 says it cannot win when clicks do not change the future (s = 0).</p></div>
+  </div>
+  <p class="sub small">Every session shown here is a real trace from the trained agents in the project repository, not a mock-up. Posters are generated; the dynamics are assumed, not learned from real users.</p>
+</section>
+<footer>RL for Sequential Recommendation · course project topic 3.9 · <a href="https://github.com/samyakbansal5-eng/rl-seqrec">github.com/samyakbansal5-eng/rl-seqrec</a></footer>
+<script src="app.js"></script>
+</body>
+</html>
