@@ -33,7 +33,11 @@ author: "Samyak Bansal, 2023A7PS0625"
 
 1. **Script:** the words to say, written to be spoken. Each one takes roughly 60 to 90 seconds, so the whole talk is about 15 to 18 minutes. Read it a few times out loud, then speak it in your own words; do not read it off the page in the room.
 2. **Explanation:** what the slide means, starting from the basics, with every term on the slide defined.
-3. **Likely questions:** what the professor may ask, with a short answer you can give.
+3. **Terms on this slide:** a one-line definition of every abbreviation and term on the slide (HIST, SQN, NDCG and so on).
+4. **Formulas:** every formula behind the slide, typeset, with each symbol explained and worked numbers where useful.
+5. **Likely questions:** what the professor may ask, with a short answer you can give.
+
+Part 0 also has a "Core formulas" section (return, value, Bellman equation, TD learning, softmax, MNL), and Appendix C at the end is an A–Z glossary of every term.
 
 **Where the numbers come from.** Every number in this guide is copied from the repository: `results/regime_map.md`, `results/sim_slate_table.md`, `results/sim_m1_table.md`, `results/nip_table.md`, `results/synthetic_table.md`, `results/sim_sanity.md`, the final report (`report/latex/main.tex`) and the code (`rlrec/`). Nothing is rounded differently from the slides except where a calculation is shown.
 
@@ -77,6 +81,48 @@ Read this once. Every slide uses these words.
 
 ---
 
+## Core formulas (used on many slides)
+
+**1. Return with discount γ** (what an RL agent maximises over a session of length up to H):
+
+$$G = r_1 + \gamma r_2 + \gamma^2 r_3 + \dots = \sum_{h=1}^{H} \gamma^{\,h-1} r_h$$
+
+- $r_h$: reward at step $h$ (1 for a click, 0 for no click). $\gamma \in [0,1]$: discount.
+- $\gamma = 0$ gives $G = r_1$: only the next click counts (myopic, the supervised objective). $\gamma = 1$ gives total clicks per session (our evaluation metric).
+
+**2. Value and Q-value of a policy π**
+
+$$V^\pi(s) = \mathbb{E}_\pi\!\left[\,G \mid s_1 = s\,\right], \qquad Q^\pi(s,a) = \mathbb{E}_\pi\!\left[\,G \mid s_1 = s,\ a_1 = a\,\right]$$
+
+In words: $V$ is the expected return from state $s$; $Q$ is the expected return if you first take action $a$, then follow $\pi$.
+
+**3. Bellman optimality equation** (the best possible values satisfy this):
+
+$$Q^*(s,a) = r(s,a) + \gamma\, \mathbb{E}_{s' \sim p(\cdot \mid s,a)}\!\left[\max_{a'} Q^*(s',a')\right]$$
+
+In words: value of acting now = reward now + discounted value of the best you can do from wherever you land.
+
+**4. TD target and TD loss** (how a network learns Q from logged transitions $(s, a, r, s', \text{done})$):
+
+$$y = r + \gamma\,(1-\text{done})\,\max_{a'} Q_{\text{target}}(s',a'), \qquad \mathcal{L}_{\text{TD}} = \big(Q_\theta(s,a) - y\big)^2$$
+
+- $\text{done} = 1$ if the session ended (user left), so there is no future value.
+- $Q_{\text{target}}$ is the slowly updated target network; $Q_\theta$ is the network being trained.
+
+**5. Polyak (soft) target update**, after every gradient step (code: 0.99 / 0.01):
+
+$$\theta_{\text{target}} \leftarrow \tau\,\theta_{\text{target}} + (1-\tau)\,\theta, \qquad \tau = 0.99$$
+
+**6. Softmax and cross-entropy** (the supervised next-item model). With score $z_i$ for each item $i$:
+
+$$P(i \mid s) = \frac{e^{z_i}}{\sum_{j} e^{z_j}}, \qquad \mathcal{L}_{\text{CE}} = -\log P(i^{\text{true}} \mid s)$$
+
+**7. MNL choice model** for a slate $A$ with outside option $a_0$ (utility fixed at 0, so $e^0 = 1$):
+
+$$P(a \mid s, A) = \frac{e^{v(s,a)}}{1 + \sum_{a' \in A} e^{v(s,a')}}, \qquad P(a_0 \mid s, A) = \frac{1}{1 + \sum_{a' \in A} e^{v(s,a')}}$$
+
+Worked example: a slate of two items with $v = 0$ and $v = \ln 2$ has weights 1 and 2, so the probabilities are $1/4$, $2/4$ and no click $1/4$.
+
 # Slide 1: Title
 
 > **When does RL beat a supervised recommender on long-term utility?** RL for Sequential Recommendation (topic 3.9), end-semester presentation.
@@ -90,6 +136,22 @@ Read this once. Every slide uses these words.
 - **"Long-term utility"** means the total benefit over a whole session: here, the total number of clicks a user makes before leaving. "Short-term" means the benefit at one step: will the user click this item now.
 - **"Supervised recommender"** is the standard industry model: it predicts the next click. **"RL recommender"** maximises total clicks over the session.
 - The **title is a "when" question on purpose.** RL is not always better. The project's answer is a condition (the user's pick must change their future) and a map of how big the gain is under different settings.
+
+## Terms on this slide
+
+- **RL (reinforcement learning):** learning to choose actions that maximise total reward over time.
+- **Supervised recommender:** a model trained on logged data to predict the next item a user clicks.
+- **Long-term utility:** total benefit over the session; here, total clicks before the user leaves.
+- **Sequential recommendation:** recommending using the order of the user's recent items.
+- **Topic 3.9:** the course project topic number.
+
+## Formulas
+
+The headline metric used everywhere in the talk is the **relative advantage** of the RL agent over the supervised one:
+
+$$\text{Advantage} = \frac{\text{clicks per session (MNL-Q)} - \text{clicks per session (supervised)}}{\text{clicks per session (supervised)}} \times 100\%$$
+
+Example from the main result ($K=5$, $s=1$): $(3.83 - 2.61)/2.61 \approx +47\%$.
 
 ## Likely questions
 
@@ -111,6 +173,28 @@ Read this once. Every slide uses these words.
 - **Clickbait** is the cleanest example of a conflict between the two: high immediate click probability, bad effect on the future (lower satisfaction, higher chance of leaving).
 - **"Give up a click now"**: RL may show a slightly less clickable but better item. It loses a little CTR at this step, but the user stays longer, so the total goes up. You will see this exact trade-off in the numbers later: at K = 5, s = 1, RL's first-slate CTR is lower (0.604 vs 0.657) but sessions are longer (7.5 vs 4.5 steps) and total clicks are higher (3.83 vs 2.61).
 - **The one-line answer** has two parts, each backed by evidence: (1) "when the pick changes the future" is Proposition 2 plus the s = 0 control; (2) "more so for larger slates" is the regime map.
+
+## Terms on this slide
+
+- **Next click:** the item the user clicks at the very next step.
+- **Short-term engagement / CTR:** click-through rate, the fraction of shown items (or slates) that get clicked.
+- **Session:** one visit, from arrival until the user leaves.
+- **Clickbait:** content that is very likely to be clicked but disappoints.
+- **Satisfaction:** how happy the user is; in our simulator a hidden number between 0 and 1.
+- **Slate of K items:** the K items shown together at one step.
+- **Re-ranking:** choosing and ordering the final few items from a list of candidates.
+
+## Formulas
+
+Short-term metric (CTR of the first slate $A_1$ shown in state $s_1$):
+
+$$\text{CTR} = 1 - P(a_0 \mid s_1, A_1) = \frac{\sum_{a \in A_1} e^{v(s_1,a)}}{1 + \sum_{a \in A_1} e^{v(s_1,a)}}$$
+
+Long-term metric (expected clicks per session, i.e. return with $\gamma = 1$):
+
+$$\text{Clicks per session} = \mathbb{E}\Big[\sum_{h=1}^{T} \mathbb{1}[a_h \neq a_0]\Big], \quad T = \text{step at which the user leaves (at most } H = 30)$$
+
+The trade-off in one line: clicks per session $\approx$ (average click rate per step) $\times$ (session length). Supervised maximises the first factor; RL can lower it slightly to raise the second. At $K=5$, $s=1$: supervised $2.61$ clicks over $4.5$ steps, MNL-Q $3.83$ clicks over $7.5$ steps.
 
 ## Likely questions
 
@@ -136,6 +220,33 @@ Row by row:
 - **Agents.** Before: five agents at K = 1 (supervised, SQN-style, CQL, MNL-Q, DQN). After: MNL-Q for slates with a "batched exact solver" (it finds the best slate exactly, for many users at once).
 - **Main result.** Before: one line of numbers (K = 1). After: a 3 × 4 grid over K and s.
 - **Delivery.** Report, slides and demo v0 before; LaTeX report, these slides and the theory handbook after.
+
+## Terms on this slide
+
+- **Formulation:** writing the problem precisely in mathematics (here, as an MDP).
+- **Lemma:** a small proved result used to prove bigger ones. **Proposition:** a proved result of medium importance. **Conjecture:** a claim believed true but not proved.
+- **Reproduction:** re-running a published paper's experiment to check its result.
+- **Seed:** the starting number of the random number generator; different seeds give different random initialisations.
+- **HIST head:** an extra output that predicts how many interactions the session has had so far (no RL involved).
+- **Loss scale:** how large a loss term is numerically; a much larger term dominates training.
+- **log(1 + n):** the logarithm of one plus the count, which compresses large counts into small numbers.
+- **Strength knob s:** the simulator parameter that sets how strongly a user's clicks affect their future (0 = not at all, 1 = strongest).
+- **SQN-style, CQL, MNL-Q, DQN:** the agents compared (defined on slide 9).
+- **Batched exact solver:** an algorithm that finds the truly best slate, for many users at once.
+- **Regime map:** a grid showing in which settings (K, s) RL beats supervised, and by how much.
+- **Theory handbook:** the separate document with all proofs and concepts.
+
+## Formulas
+
+**The HIST fix.** HIST regresses the number $n$ of interactions so far in the session. The total loss is CE plus the HIST loss:
+
+$$\text{Before: } \mathcal{L} = \mathcal{L}_{\text{CE}} + (\hat{n} - n)^2 \qquad \text{After: } \mathcal{L} = \mathcal{L}_{\text{CE}} + \big(\hat{n} - \log(1+n)\big)^2$$
+
+With $n$ in the tens, $(\hat n - n)^2$ can be in the hundreds, while $\mathcal{L}_{\text{CE}}$ is around $\log(70{,}852) \approx 11$ at the start. The log keeps the target small (for $n = 50$, $\log 51 \approx 3.9$), so the CE head is no longer drowned out.
+
+**Mean ± std over seeds** (used in every table): for results $x_1, \dots, x_m$ from $m$ seeds,
+
+$$\bar{x} = \frac{1}{m}\sum_{i=1}^{m} x_i, \qquad \text{std} = \sqrt{\frac{1}{m}\sum_{i=1}^{m} (x_i - \bar{x})^2}$$
 
 ## Likely questions
 
@@ -169,6 +280,49 @@ In words: average the item values, weighted by how likely each one is to be pick
 **Lemma 1 (supervised top-K = myopic).** Take reward 1 per click and γ = 0. Then the slate value is just the click probability, W / (1 + W), where W = Σ e^v over the slate. This function increases with W, so the best slate is the one with the largest W, which is the K items with the largest utilities. A supervised next-click model trained with cross-entropy (a softmax over items) learns the utilities up to a constant shift, and a shift does not change the ranking. So its top-K is the myopic slate. **This is what lets me say "supervised = γ = 0".**
 
 **Combinatorial** means the action is a combination (a set) of items, so the number of actions explodes with K.
+
+## Terms on this slide
+
+- **Combinatorial MDP:** an MDP whose action is a set (combination) of items, not one item.
+- **MNL (multinomial logit):** the choice model where each option is chosen with probability proportional to e^utility.
+- **State s:** the situation the recommender is in (user, recent clicks, hidden satisfaction).
+- **Outside option a₀:** "no click"; always available, utility 0.
+- **Utility v(a):** how attractive an item is to this user now; higher means more likely to be clicked.
+- **e^v:** the exponential of the utility; called the item's **weight** or attraction.
+- **Slate value Q(s, A):** expected return of showing slate A in state s.
+- **Item value Q̄(s, a):** expected return if the user picks item a.
+- **Myopic policy:** the policy that maximises only the immediate reward (γ = 0).
+- **Top-K:** the K items with the highest scores.
+- **Tractable:** computable in reasonable time.
+- **Assortment optimisation:** finding the best set of items to offer under a choice model.
+
+## Formulas
+
+**The MDP.** A tuple $(\mathcal{S}, \mathcal{I}, \mathcal{A}_K, p, r, H)$: states $\mathcal{S}$; items $\mathcal{I} = \{a_0, a_1, \dots, a_N\}$ with $a_0$ = no click; slates $\mathcal{A}_K = \{A \subseteq \mathcal{I}\setminus\{a_0\} : |A| \le K\}$; transition $p(s' \mid s, a)$ and reward $r(s,a)$ **after the user picks $a$**; horizon $H$.
+
+**Choice** (MNL), with $w_a = e^{v(s,a)}$ and $w_0 = 1$:
+
+$$P(a \mid s, A) = \frac{w_a}{1 + \sum_{a' \in A} w_{a'}}$$
+
+**Item-level value** (value of the user picking item $a$):
+
+$$\bar{Q}_h(s,a) = r_h(s,a) + \gamma\, \mathbb{E}_{s' \sim p_h(\cdot \mid s,a)} \big[ V_{h+1}(s') \big]$$
+
+**Slate-level value** (average of item values, weighted by pick probability):
+
+$$Q_h(s,A) = \sum_{a \in A \cup \{a_0\}} P(a \mid s, A)\, \bar{Q}_h(s,a) = \frac{\bar{Q}_h(s,a_0) + \sum_{a \in A} w_a \bar{Q}_h(s,a)}{1 + \sum_{a \in A} w_a}$$
+
+**Best slate = assortment optimisation** (a ratio of two linear functions of which items are in $A$):
+
+$$\max_{A \subseteq \mathcal{I}, |A| \le K} \; \frac{w_0 q_0 + \sum_{a \in A} w_a q_a}{w_0 + \sum_{a \in A} w_a}, \qquad q_a = \bar{Q}(s,a)$$
+
+**Lemma 1, the key line.** With $r = 1$ for a click and $\gamma = 0$, $\bar{Q}(s,a) = 1$ for items and $0$ for $a_0$, so
+
+$$Q(s,A) = \frac{W(A)}{1 + W(A)}, \quad W(A) = \sum_{a \in A} e^{v(s,a)}, \qquad \frac{d}{dW}\,\frac{W}{1+W} = \frac{1}{(1+W)^2} > 0.$$
+
+Increasing in $W$, so pick the $K$ largest $e^{v}$, i.e. the $K$ largest utilities. Shift invariance of softmax: $\dfrac{e^{z_i + c}}{\sum_j e^{z_j + c}} = \dfrac{e^{c} e^{z_i}}{e^{c} \sum_j e^{z_j}} = \dfrac{e^{z_i}}{\sum_j e^{z_j}}$, so CE identifies utilities only up to $c$, which does not change the ranking.
+
+**Size of the action space** (why we never enumerate slates): $\binom{500}{5} \approx 2.6 \times 10^{11}$.
 
 ## Likely questions
 
@@ -210,6 +364,44 @@ Proof: the future part of every item value is the same number c(s) = γ × Σ p(
 **"Sufficient, not if-and-only-if".** Independence guarantees no advantage. Dependence does not guarantee an advantage: the dependence could exist but happen to agree with the myopic choice (for example if the most clickable item is also the one that keeps users).
 
 **The corollary** is the first axis of the regime map: the strength of the dependence (our knob s).
+
+## Terms on this slide
+
+- **Arbitrarily bad:** worse than any fixed factor you name; there is no bound on how bad.
+- **Good item / junk item:** in the proof, an item after which the user stays / leaves.
+- **c_g:** probability the good item is clicked when shown alone.
+- **H:** horizon, the maximum number of steps.
+- **Dual:** the mirror-image statement (swapping the roles of the two objectives).
+- **Labarca et al. Theorem 4.3:** an RL-optimal policy can be arbitrarily bad at next-item prediction.
+- **Continuation value:** the expected value of the future after the current step.
+- **Control:** a setting where the effect is switched off, to check that nothing appears when nothing should.
+- **Sufficient condition:** if it holds, the conclusion holds; the converse need not be true.
+
+## Formulas
+
+**Proposition 1 statement.** For every $n > 1$ there is a combinatorial MDP with MNL choice, unit click rewards and $\gamma = 1$ such that
+
+$$V^*_1(s_1) > n \cdot V^{\text{my}}_1(s_1).$$
+
+**Proof quantities.** Single-item click probabilities ($K=1$):
+
+$$c_x = \frac{e^{v_x}}{1 + e^{v_x}}, \qquad v_j > v_g \;\Rightarrow\; c_j > c_g$$
+
+$$V^{\text{my}}_1 \le 1 \quad (\text{junk: one click, then the user is off}), \qquad V^{\text{good}}_1 = H\, c_g \quad (\text{good item every step})$$
+
+$$H > \frac{n}{c_g} \;\Rightarrow\; \frac{V^*_1}{V^{\text{my}}_1} \ge \frac{H c_g}{1} > n.$$
+
+**Proposition 2 statement.** If $p_h(\cdot \mid s, a) = p_h(\cdot \mid s)$ for all $a$ (including $a_0$), the myopic policy is optimal for every $\gamma \in [0,1]$.
+
+**Proof in three lines.** Define the item-independent constant
+
+$$c_h(s) = \gamma \sum_{s'} p_h(s' \mid s)\, V^*_{h+1}(s').$$
+
+Then for every slate $A$:
+
+$$Q^*_h(s,A) = \sum_{a \in A \cup \{a_0\}} P(a \mid s,A)\,\big(r_h(s,a) + c_h(s)\big) = \sum_{a} P(a \mid s,A)\, r_h(s,a) \;+\; c_h(s) \underbrace{\sum_a P(a \mid s,A)}_{=1}$$
+
+$$\Rightarrow\; \arg\max_A Q^*_h(s,A) = \arg\max_A \sum_a P(a \mid s,A)\, r_h(s,a) = \text{myopic slate}.$$
 
 ## Likely questions
 
@@ -265,6 +457,44 @@ Both read the last 10 items (hidden size 64) and output a score for every item.
 
 **Theorem 4.4 of the paper** (from the notes): CE is optimal for next-item metrics like NDCG, so any gain from an RL head on these metrics cannot come from a better policy. It must come from representation.
 
+## Terms on this slide
+
+- **RetailRocket:** a public e-commerce dataset of views, add-to-carts and purchases.
+- **SASRec:** Self-Attentive Sequential Recommendation, a Transformer-style model over the recent items.
+- **GRU4Rec:** a recurrent neural network (GRU) model for session recommendation.
+- **GRU:** gated recurrent unit, a type of recurrent network that reads a sequence one step at a time.
+- **Self-attention:** each position computes a weighted mix of earlier positions, with learned weights.
+- **CE:** the plain model trained with cross-entropy on the next item.
+- **SQN:** Self-supervised Q-learning (Xin et al., 2020); adds a Q-learning head trained by TD.
+- **EVAL:** a head that predicts the observed discounted return of the session from this point; no RL.
+- **HIST:** a head that predicts the number of past interactions in the session; no RL.
+- **Head:** an extra output layer on top of the shared network.
+- **Representation learning:** learning useful internal features; extra tasks can improve them.
+- **NDCG@20:** Normalised Discounted Cumulative Gain in the top 20; rewards ranking the true item high.
+- **HR@k:** hit rate, whether the true item is in the top k.
+- **Purchase metrics:** metrics computed only on steps where the true next event is a purchase.
+- **Theorem 4.4 (Labarca et al.):** CE is optimal for next-item metrics.
+
+## Formulas
+
+**Heads and losses** (shared encoder output $\mathbf{e}_t$ for the session prefix; all heads read it):
+
+- CE head: $\mathcal{L}_{\text{CE}} = -\log \dfrac{e^{z_{i^{\text{true}}}}}{\sum_j e^{z_j}}$
+- SQN head (TD, reward $r = 1$ for click, $5$ for purchase, $\gamma = 0.5$; double-DQN selection):
+$$y = r + \gamma\, Q_{\text{target}}\big(s', \arg\max_{a'} Q_\theta(s',a')\big), \qquad \mathcal{L}_{\text{SQN}} = \big(Q_\theta(s,a) - y\big)^2$$
+- EVAL head (regress the observed discounted return, no bootstrapping): $\mathcal{L}_{\text{EVAL}} = \Big(\hat{G}_t - \sum_{k \ge 0} \gamma^k r_{t+k}\Big)^2$
+- HIST head: $\mathcal{L}_{\text{HIST}} = \big(\hat{n}_t - \log(1 + n_t)\big)^2$
+
+Total: $\mathcal{L} = \mathcal{L}_{\text{CE}} + \mathcal{L}_{\text{head}}$. Recommendations always come from the CE scores $z$.
+
+**Metrics.** For test case $u$ with true item at rank $p_u$ (1 = top) among all items, over $|U|$ test cases:
+
+$$\text{HR@}k = \frac{1}{|U|}\sum_{u} \mathbb{1}[p_u \le k], \qquad \text{NDCG@}k = \frac{1}{|U|}\sum_{u} \frac{\mathbb{1}[p_u \le k]}{\log_2(p_u + 1)}$$
+
+(The ideal DCG is $1/\log_2 2 = 1$ with one relevant item, so no extra normalisation is needed.)
+
+**Relative gain** (e.g. SASRec-SQN over CE): $\dfrac{0.448 - 0.414}{0.414} = +8.2\%$.
+
 ## Likely questions
 
 - **If RL is not the reason for the gain, why reproduce this?** It brackets the question: on benchmark next-item metrics, RL heads help, but not because of RL. To see a real RL effect you need a long-term metric and choice-dependent dynamics, which the next reproduction and the simulator provide.
@@ -308,6 +538,40 @@ Both read the last 10 items (hidden size 64) and output a score for every item.
 "25 to 37% below optimal" is 1 − 0.513/0.680 = 25% up to 1 − 0.444/0.705 = 37%.
 
 **Why it scales.** MNL-VQL learns one value per (state, item), so its size grows with N, not with the number of slates. Same reason as on slide 4.
+
+## Terms on this slide
+
+- **Synthetic MDP:** a small artificial environment where the exact optimum can be computed.
+- **Budget MDP:** Lee and Oh's "online shopping with a budget" environment.
+- **N items:** number of items in the catalogue.
+- **Optimal:** the exact best policy, computed with the true model by dynamic programming.
+- **Dynamic programming:** computing values backwards from the last step using the Bellman equation.
+- **Myopic (learner):** maximises the immediate reward while learning the choice model online.
+- **LSVI-UCB:** Least-Squares Value Iteration with Upper Confidence Bound; an optimistic RL method that treats every slate as a separate action.
+- **MNL-VQL:** Lee and Oh's algorithm: MNL choice learning + item-level Value Q-Learning with optimistic and pessimistic estimates.
+- **UCB / optimism:** act as if uncertain actions are as good as they plausibly could be, to explore.
+- **Online mirror descent (OMD):** the online update used to learn the MNL parameters.
+- **Episode:** one run from start to horizon. **Return:** total reward in an episode.
+
+## Formulas
+
+**Budget MDP** (Lee and Oh, Appendix G; $|S| = 5$ budget levels, $H = 5$, at most 5 items per slate). Buying item $a_i$ in budget state $s_j$:
+
+$$r(s_j, a_i) = \frac{1}{H}\left(\frac{i}{100N} + \frac{j}{|S|}\right), \qquad s' = \begin{cases} \text{budget up} & \text{w.p. } 1 - i/N \\ \text{budget down} & \text{w.p. } i/N \end{cases}$$
+
+No purchase ($a_0$): reward 0, budget goes up for sure. So $a_0$ has long-term value, which the myopic learner ignores.
+
+**Utilities are linear** in item features $x_a \in \mathbb{R}^5$: $v(a) = x_a^\top \theta$, with $\theta$ learned online.
+
+**Optimal policy** by backward dynamic programming ($\gamma = 1$), for $h = H, \dots, 1$:
+
+$$V^*_{H+1} \equiv 0, \qquad V^*_h(s) = \max_{|A| \le K} \sum_{a \in A \cup \{a_0\}} P(a \mid s,A)\Big(r(s,a) + \sum_{s'} p(s' \mid s,a) V^*_{h+1}(s')\Big)$$
+
+**Optimism (UCB).** Act on an upper bound instead of the estimate, e.g. the myopic learner's bonus $\hat{r}(s,a) + \beta/\sqrt{n(s,a) + 1}$, where $n(s,a)$ counts visits; rarely tried actions look better, so they get tried.
+
+**Number of slates LSVI-UCB must treat as separate actions:** $\sum_{k=1}^{5}\binom{N}{k}$ = 637 ($N=10$), 21,699 ($N=20$), 760,098 ($N=40$).
+
+**Percent of optimal:** e.g. myopic at $N=40$: $0.444 / 0.705 = 63\%$, i.e. $37\%$ below optimal.
 
 ## Likely questions
 
@@ -361,6 +625,45 @@ At **s = 0**: leaving is a constant 5% per step whatever happens, and fatigue do
 
 At s = 0 myopic wins (as Proposition 2 says); as soon as s > 0 quality catches up and then wins, and the gap is bigger for K = 5. So the simulator behaves as designed before any learning is involved.
 
+## Terms on this slide
+
+- **MovieLens-1M:** a public dataset of about 1 million movie ratings by 6,040 users.
+- **Simulator:** a program that imitates user behaviour so policies can be tested.
+- **Matrix factorisation (ALS):** represents users and movies as vectors whose dot product predicts the rating; ALS = alternating least squares, the fitting method.
+- **Junk:** the lowest-rated 25% of movies, given a click bonus (clickbait).
+- **Click bonus κ:** extra utility added to junk items (κ = 1).
+- **Hidden satisfaction σ:** a number in [0, 1] the agent cannot see; low satisfaction makes leaving more likely.
+- **Fatigue:** boredom from seeing the same genres; lowers their utility.
+- **Exit / leave probability:** chance the session ends at this step.
+- **Held-out users:** users not used for training, used only to evaluate.
+- **Oracle:** a policy that uses the true hidden model (impossible in practice; a reference).
+
+## Formulas
+
+All from `rlrec/sim/user_sim.py`. $\hat{r}_{ui}$ = predicted rating (ALS, rank 32), $s$ = strength.
+
+**Matrix factorisation:** $\hat{r}_{ui} = \mathbf{p}_u^\top \mathbf{q}_i$, with $\mathbf{p}_u, \mathbf{q}_i \in \mathbb{R}^{32}$ fitted to the real ratings.
+
+**Utility (enters the MNL choice):**
+
+$$v(u,i) = \underbrace{-2}_{b_0} + \underbrace{1.0}_{\beta_r}\,(\hat{r}_{ui} - 3.5) + \underbrace{1.0}_{\kappa}\cdot \text{junk}_i - s \cdot \underbrace{1.5}_{\lambda_f}\cdot \text{overlap}(\mathbf{f}, \text{genres}_i)$$
+
+**Normalised quality:** $q_{ui} = (\hat{r}_{ui} - 1)/4 \in [0,1]$.
+
+**Satisfaction update after a click** ($\sigma_1 = 0.6$, clipped to $[0,1]$):
+
+$$\sigma \leftarrow \text{clip}\Big(\sigma + s \cdot 0.4\,(q_{ui} - 0.6) \;-\; \text{junk}_i \cdot s \cdot 0.15,\; 0,\; 1\Big)$$
+
+**Genre fatigue after a click:** $\mathbf{f} \leftarrow 0.8\,\mathbf{f} + \text{genres}_i / |\text{genres}_i|$.
+
+**Leaving:**
+
+$$P(\text{leave after a junk click}) = 0.3\,s, \qquad P(\text{leave at a step}) = 0.05 + 0.4\,s\,(1 - \sigma), \qquad H = 30$$
+
+**Check at $s = 0$:** every $s$-term vanishes, so $P(\text{leave}) = 0.05$ every step whatever is clicked, and expected length is about $\sum_{h=1}^{30} 0.95^{h-1} = \dfrac{1 - 0.95^{30}}{0.05} \approx 15.7$ steps, which is exactly the 15.7 in every $s = 0$ row of the tables. This is Proposition 2's condition.
+
+**Behaviour (logging) policy:** with probability 0.7 sample items by a softmax over (negative) popularity rank, with probability 0.3 uniformly at random.
+
 ## Likely questions
 
 - **Aren't you just building a world where RL wins?** I built a world where I control *how much* the pick matters, including a setting (s = 0) where RL should *not* win, and it does not (−4%). The claim is about the mechanism ("if choice-dependent dynamics exist, RL can exploit them, and more so with bigger slates"), not about how strong such effects are on Netflix.
@@ -406,6 +709,51 @@ Advantage of MNL-Q: 3.89/4.06 → −4%; 2.49/2.47 → +1%; 1.85/1.76 → +5%; 1
 
 **Why plain DQN failed.** With 500 actions, every Q-estimate has noise. The max over 500 noisy numbers is almost always an overestimate (**maximisation bias**), so the agent chases items that only look good. In one tuning run it got about 1.05 clicks per session at s = 1 against 1.21 for supervised in that run. Restricting it to 20 candidates reduces the noise. At s = 0 the top-20 DQN is actually the best learned agent (4.37), for a short-term reason: interacting with the simulator gives it better click estimates than the logs give the supervised model (its CTR is also the highest, 0.304).
 
+## Terms on this slide
+
+- **Clicks per session:** average number of clicks before the user leaves (the long-term metric).
+- **MNL-Q:** our agent: Q-learning that uses the MNL decomposition (click probability × value after click + no-click probability × value after no click).
+- **Supervised (CE):** next-click model; shows the most clickable item.
+- **SQN-style:** supervised model with an extra TD Q-learning head.
+- **CQL:** Conservative Q-Learning, offline Q-learning that penalises actions not in the logs.
+- **DQN:** Deep Q-Network, Q-learning with a neural network, replay buffer and target network.
+- **Double DQN:** DQN where one network picks the best next action and the other evaluates it, to reduce overestimation.
+- **ε-greedy:** take a random action with probability ε, else the best-looking one.
+- **Replay buffer:** a store of past transitions sampled for training.
+- **Top-20 candidates:** the supervised model's 20 best items, among which DQN chooses.
+- **Popularity:** always recommend the most popular items.
+- **Highest estimated rating:** a non-learned rule that shows the movie with the highest predicted rating.
+
+## Formulas
+
+**MNL-Q at $K = 1$** (one item $a$ shown; $p$ = learned click probability):
+
+$$Q(s,a) = p(a \mid s)\, Q_c(s,a) + \big(1 - p(a \mid s)\big)\, N(s), \qquad p(a \mid s) = \frac{e^{v(s,a)}}{1 + e^{v(s,a)}}$$
+
+**Training targets** (from a logged step $(s, a, \text{click}, r, s', \text{done})$, $\gamma = 0.9$):
+
+$$y = r + \gamma\,(1 - \text{done})\, \max_{a'} Q_{\text{target}}(s', a')$$
+
+$$\mathcal{L} = \underbrace{-\log P(\text{observed choice})}_{\text{MNL log-loss for } v} + \underbrace{\text{click}\cdot\big(Q_c(s,a) - y\big)^2}_{\text{after a click}} + \underbrace{(1-\text{click})\cdot\big(N(s) - y\big)^2}_{\text{after no click}}$$
+
+**CQL** (conservative penalty added to the TD loss, $\alpha = 1$):
+
+$$\mathcal{L}_{\text{CQL}} = \mathcal{L}_{\text{TD}} + \alpha \Big( \log \sum_{a'} e^{Q(s,a')} - Q(s, a_{\text{logged}}) \Big)$$
+
+The log-sum-exp is a soft maximum over all actions; the penalty pushes down actions not in the log and pushes up the logged one.
+
+**Double DQN target** (online network chooses, target network evaluates; reduces maximisation bias):
+
+$$y = r + \gamma\, Q_{\text{target}}\big(s', \arg\max_{a'} Q_\theta(s',a')\big)$$
+
+**Why the max over 500 items is biased:** for noisy estimates $\hat{Q}(a) = Q(a) + \varepsilon_a$ with zero-mean noise,
+
+$$\mathbb{E}\big[\max_a \hat{Q}(a)\big] \;\ge\; \max_a \mathbb{E}\big[\hat{Q}(a)\big] = \max_a Q(a),$$
+
+and the gap grows with the number of actions. Restricting to 20 candidates shrinks it.
+
+**Numbers:** $1.31/1.18 - 1 = +11\%$ at $s=1$; junk reduction $1 - 0.33/0.58 = 43\%$.
+
 ## Likely questions
 
 - **+11% is small. Is it significant?** The standard deviations over 3 seeds are about 0.05 (1.31 ± 0.05 vs 1.18 ± 0.05), and the important evidence is the monotone trend from −4% to +11% as s increases, plus the s = 0 control behaving as predicted.
@@ -449,6 +797,56 @@ If the check passes, the optimum is at least λ; if it fails, the optimum is bel
 **Charnes–Cooper.** The same problem can be turned into a linear program by a change of variables (Charnes and Cooper, 1962), the standard trick for maximising a ratio of linear functions. I implemented both and checked both against brute force on 300 random instances (`rlrec/slate/assortment.py`).
 
 **Training.** Logs: slates of K items from the same popularity-based behaviour policy (30% random). TD target for q and n: y = reward + γ × (1 − done) × (best slate value of the next state under the target network), γ = 0.9, Adam, learning rate 0.003, 8 epochs, batch 512. The target network is updated by Polyak averaging. The supervised baseline shows its top-K click utilities (the myopic policy of Lemma 1).
+
+## Terms on this slide
+
+- **v (click utility head):** predicts how attractive each item is.
+- **q (after-click value head):** predicts future return if the user clicks that item.
+- **n (no-click value head):** predicts future return if the user clicks nothing.
+- **w = e^v:** the attraction weight of an item.
+- **Bisection:** binary search on a number: test the midpoint, keep the half that contains the answer.
+- **λ (lambda):** the trial value in the bisection.
+- **Brute force:** trying every possible slate; only feasible for small problems, used to check correctness.
+- **Offline training:** training only from logged data, without interacting with users.
+- **Logged slates:** slates shown by the behaviour policy and recorded with the user's response.
+- **Target network:** a slowly updated copy of the network used to compute TD targets.
+- **Charnes–Cooper transformation:** a change of variables that turns a ratio of linear functions into a linear program.
+
+## Formulas
+
+**Three heads**, for state $s$ and every item $a$: utility $v(s,a)$, after-click value $q_a = q(s,a)$, after-no-click value $n = n(s)$. Weights $w_a = e^{v(s,a)}$ (items already clicked in the session get $w_a = 0$).
+
+**Slate value:**
+
+$$Q(s,A) = \frac{n + \sum_{a \in A} w_a\, q_a}{1 + \sum_{a \in A} w_a}$$
+
+**Bisection test.** For a guess $\lambda$:
+
+$$Q(s,A) \ge \lambda \iff n + \sum_{a \in A} w_a q_a \ge \lambda\Big(1 + \sum_{a \in A} w_a\Big) \iff (n - \lambda) + \sum_{a \in A} w_a (q_a - \lambda) \ge 0$$
+
+$$\exists\, A,\ |A| \le K:\ Q(s,A) \ge \lambda \iff F(\lambda) := (n - \lambda) + \sum_{\text{top } K} \max\{0,\ w_a (q_a - \lambda)\} \ge 0$$
+
+**Algorithm** (30 iterations, for a whole batch in parallel):
+
+1. $\text{lo} = \min(n, \min_a q_a)$, $\text{hi} = \max(n, \max_a q_a)$ (the optimum is an average of these values, so it lies between them).
+2. Repeat: $\lambda = (\text{lo} + \text{hi})/2$; if $F(\lambda) \ge 0$ set $\text{lo} = \lambda$, else $\text{hi} = \lambda$.
+3. Slate = items in the top $K$ of $w_a(q_a - \text{lo})$ with a positive term.
+
+Error after 30 steps: $(\text{hi} - \text{lo})/2^{30} \approx 10^{-9} \times (\text{initial width})$.
+
+**Charnes–Cooper LP** (the same problem as a linear program). Let $x_a \in \{0,1\}$ mark "item $a$ is in the slate". Substitute $t = 1/(w_0 + \sum_a w_a x_a)$, $y_0 = t$ and $y_a = x_a t$; the ratio becomes linear:
+
+$$\max_{y_0,\,y_a}\; w_0 q_0\, y_0 + \sum_a w_a q_a\, y_a \quad \text{s.t.} \quad w_0 y_0 + \sum_a w_a y_a = 1,\quad \sum_a y_a \le K\, y_0,\quad 0 \le y_a \le y_0.$$
+
+This is the LP of Lee and Oh (Appendix C), coded in `rlrec/slate/assortment.py` (`solve_lp`); the slate is read off from which $y_a$ are positive. I implemented both the LP and the bisection and checked both against brute force on 300 random instances.
+
+**TD training** (offline on logged $K$-slates, $\gamma = 0.9$, Adam, learning rate $3 \times 10^{-3}$, batch 512, 8 epochs):
+
+$$y = r + \gamma\,(1-\text{done})\,\max_{|A'| \le K} Q_{\text{target}}(s', A')$$
+
+$$\mathcal{L} = -\log P(\text{observed choice} \mid s, A_{\text{logged}}) + \text{click}\cdot(q_{a_{\text{clicked}}} - y)^2 + (1 - \text{click})\cdot(n - y)^2$$
+
+followed by the Polyak update $\theta_{\text{target}} \leftarrow 0.99\,\theta_{\text{target}} + 0.01\,\theta$.
 
 ## Likely questions
 
@@ -499,6 +897,32 @@ So MNL-Q clicks less junk, loses a bit of CTR, keeps users much longer, and wins
 | 3 | 2.19 | 2.78 | 3.66 | 4.54 |
 | 5 | 2.61 | 3.83 | 4.98 | 6.05 |
 
+## Terms on this slide
+
+- **Regime map:** the K × s grid of RL advantage.
+- **Advantage:** relative difference in clicks per session, MNL-Q versus supervised top-K.
+- **Supervised top-K:** the supervised model showing its K highest-utility items.
+- **Slate-size conjecture:** the claim that the RL advantage grows with K.
+- **First-click CTR:** probability that the very first slate gets a click.
+- **Session length:** number of steps before the user leaves.
+- **± (std):** standard deviation over the 3 seeds, a measure of run-to-run variation.
+
+## Formulas
+
+**Cell value of the regime map** for slate size $K$, strength $s$, seed $i \in \{1,2,3\}$:
+
+$$\text{Adv}_i(K,s) = \frac{C^{\text{MNL-Q}}_i(K,s) - C^{\text{sup}}_i(K,s)}{C^{\text{sup}}_i(K,s)} \times 100\%,$$
+
+where $C$ is mean clicks per session on held-out users; the cell shows the mean and std of $\text{Adv}_i$ over the 3 seeds. Grid: $K \in \{1,3,5\}$, $s \in \{0, 0.25, 0.5, 1\}$: $3 \times 4 \times 3 = 36$ runs.
+
+**The slate-size toy model (conjecture).** Good items (utility $v_g$, user stays) and junk items ($v_j > v_g$, user leaves w.p. $p$ after clicking one; exit w.p. $p_0$ after no click). A slate with $k$ junk and $K - k$ good items has
+
+$$c(k) = \frac{k\,e^{v_j} + (K-k)\,e^{v_g}}{1 + k\,e^{v_j} + (K-k)\,e^{v_g}}, \qquad V(k) = \frac{c(k)}{1 - \gamma\,\big(1 - e(k)\big)},$$
+
+where $e(k)$ is the per-step exit probability of that slate. $c(k)$ (click now) increases with $k$, so the myopic policy takes the largest $k$; $V(k)$ (long run) falls with $e(k)$, which also increases with $k$. A larger $K$ allows a larger $k$, so the gap between "largest $k$" and the best $k$ can grow with $K$. The stationary-value formula comes from $V = c + \gamma(1 - e)V$ (click now, then stay with probability $1 - e$ and get $V$ again).
+
+**Cell example:** $(3.83 - 2.61)/2.61 = 46.7\%$ from the averaged table; the slide's $46.9\%$ is the mean of the per-seed advantages, so the two differ slightly.
+
 ## Likely questions
 
 - **Is the +47% driven by MNL-Q getting better, or supervised getting worse?** Mostly supervised getting worse with K under long-term effects: supervised's clicks barely grow from K = 3 (2.19) to K = 5 (2.61), while MNL-Q grows from 2.78 to 3.83.
@@ -524,6 +948,26 @@ So MNL-Q clicks less junk, loses a bit of CTR, keeps users much longer, and wins
 - **No discount ablation:** I did not test γ other than 0.9 for RL agents (and 0 for supervised).
 - **K > 1 only compares supervised and MNL-Q.**
 - **Conjecture, not proof.**
+
+## Terms on this slide
+
+- **Negative result:** an experiment that did not show what was hoped; reported honestly.
+- **Heuristic:** a simple hand-made rule, not learned.
+- **PISDR:** an offline actor–critic re-ranking method from industry (Yuan et al.), not implemented here.
+- **Actor–critic:** an RL method with one network choosing actions (actor) and one estimating values (critic).
+- **Discount ablation:** re-running with different γ to see how much it matters.
+- **Ablation:** removing or changing one component to measure its effect.
+- **Within noise:** the difference is smaller than the run-to-run variation, so it is not reliable.
+
+## Formulas
+
+**How much of the available gain MNL-Q recovers** at $s = 1$, measured against the rating heuristic:
+
+$$\text{Recovered} = \frac{C^{\text{MNL-Q}} - C^{\text{sup}}}{C^{\text{heuristic}} - C^{\text{sup}}}: \quad K=1: \frac{1.31 - 1.18}{1.62 - 1.18} \approx 30\%, \quad K=5: \frac{3.83 - 2.61}{4.98 - 2.61} \approx 51\%$$
+
+(These two percentages are my calculation from the table, not numbers in the report. Use them only if asked "how much is left on the table".)
+
+**Distribution shift in one formula:** offline RL trains on states and actions from the logging policy $\pi_\beta$ but is evaluated on its own policy $\pi$; errors in $Q(s,a)$ for actions with small $\pi_\beta(a \mid s)$ are never corrected by data, and $\max_a$ selects exactly those overestimated actions.
 
 ## Likely questions
 
@@ -555,6 +999,23 @@ So MNL-Q clicks less junk, loses a bit of CTR, keeps users much longer, and wins
 - PISDR-style baseline, SQN/CQL at K > 1 → fuller comparison.
 - Ablations of γ, logging policy, candidate-set size → robustness.
 - State the slate-size conjecture as a proposition and prove it.
+
+## Terms on this slide
+
+- **Contribution:** something new the project adds.
+- **Future work:** the next steps that would strengthen or extend the results.
+- **Logging policy:** the policy that collected the training logs (here popularity-based with 30% random).
+- **Candidate-set size:** how many items the first stage passes to the re-ranker.
+
+## Formulas
+
+The whole talk in three formulas:
+
+$$\text{Supervised top-}K = \arg\max_{|A| \le K} Q_{\gamma = 0}(s,A) \qquad (\text{Lemma 1})$$
+
+$$p(\cdot \mid s,a) = p(\cdot \mid s)\ \forall a \;\Rightarrow\; \arg\max_A Q_{\gamma}(s,A) = \arg\max_A Q_{0}(s,A)\ \ \forall \gamma \qquad (\text{Proposition 2})$$
+
+$$\text{Advantage}(K, s):\ \approx -4\%\ \text{at}\ s = 0\ \text{for all } K, \quad +11\%, +27\%, +47\%\ \text{at}\ s = 1\ \text{for } K = 1, 3, 5 \qquad (\text{regime map})$$
 
 ## Likely questions
 
@@ -634,3 +1095,104 @@ These appear only in `final_slides_netflix.pptx` (slides 3 and 11). The demo web
 8. **"What is offline RL and why is it hard?"** Learn from fixed logs; values of actions rarely in the logs are guesses (distribution shift); CQL penalises them.
 9. **"Why does the advantage grow with K?"** More slots let the myopic policy show more junk; RL learns to leave it out; supported by junk clicks 1.05 vs 0.47 and sessions 4.5 vs 7.5 at K = 5, s = 1.
 10. **"What would you do next?"** Learn dynamics from data, γ ablation, CQL/SQN at K > 1, prove the slate-size conjecture.
+
+# Appendix C: A–Z glossary of every term and abbreviation
+
+| Term | Meaning |
+|---|---|
+| a₀ (outside option) | "No click". Always available; utility 0, weight 1. |
+| Ablation | Change or remove one component and re-run to measure its effect. |
+| Action | What the agent does; here, the item or slate shown. |
+| Actor–critic | RL with an actor network (chooses actions) and a critic network (estimates values). |
+| Adam | A standard gradient-descent optimiser with adaptive step sizes. |
+| Advantage (in this project) | (RL clicks − supervised clicks) / supervised clicks, in percent. |
+| ALS | Alternating least squares, the method used to fit the matrix factorisation. |
+| Assortment | The set of items offered (economics term for a slate). |
+| Assortment optimisation | Choosing the best assortment under a choice model. |
+| Auxiliary task / head | An extra prediction task trained alongside the main one to improve shared features. |
+| Batch | The group of examples used for one gradient step (512 in the simulator agents). |
+| Behaviour (logging) policy | The policy that collected the logs; here popularity-based with 30% random items. |
+| Bellman equation | Value now = reward now + γ × expected value next. |
+| Bisection | Binary search on a number by repeatedly halving an interval. |
+| Brute force | Checking every possibility. |
+| CE (cross-entropy) | The loss −log P(true item); also the name of the plain supervised model. |
+| Charnes–Cooper | Change of variables turning a ratio of linear functions into a linear program. |
+| Clickbait / junk | Items very likely to be clicked but bad for the user's future. In the simulator, the lowest-rated 25% of movies with a +1 utility bonus. |
+| Clicks per session | Average total clicks before the user leaves; the long-term metric. |
+| Combinatorial action | An action that is a set of items. |
+| Conjecture | A claim believed true but not proved. |
+| Control (experiment) | A setting where the effect is switched off (s = 0). |
+| Corollary | A result that follows directly from a proved one. |
+| CQL | Conservative Q-Learning: offline Q-learning with a penalty on actions absent from the logs. |
+| CTR | Click-through rate: probability a shown slate is clicked. |
+| Discount factor γ | How much future rewards count; 0 = only now, 1 = all equally. |
+| Distribution shift | The learned policy visits actions or states that are rare in the training logs. |
+| Double DQN | DQN where the online network picks the next action and the target network evaluates it. |
+| DQN | Deep Q-Network: Q-learning with a neural network, replay buffer and target network. |
+| Dynamic programming | Computing optimal values backwards from the horizon. |
+| Embedding | A learned vector representing a user or item. |
+| Episode | One run of the environment from start to end (a session). |
+| Epoch | One full pass over the training data. |
+| ε-greedy | Random action with probability ε, otherwise the best-looking one. |
+| EVAL head | Predicts the observed discounted return of the session from this point; no RL. |
+| Fatigue | Simulator variable: repeated genres become less attractive. |
+| GRU / GRU4Rec | Gated recurrent unit; GRU4Rec is a session recommender built on it. |
+| H (horizon) | Maximum number of steps in an episode (30 in the simulator, 5 in the budget MDP). |
+| Head | An output layer on top of a shared network. |
+| Held-out users | Users not used in training; used only for evaluation. |
+| Heuristic | A simple hand-made rule. |
+| HIST head | Predicts log(1 + number of past interactions in the session); no RL. |
+| HR@k | Hit rate: fraction of test cases with the true item in the top k. |
+| ICML | International Conference on Machine Learning, where both main papers appeared. |
+| K | Slate size, the number of items shown at once. |
+| KuaiRec | A short-video dataset planned originally; not downloadable here, replaced by MovieLens-1M. |
+| Learning rate | Step size of each gradient update. |
+| Lemma | A small proved result used as a building block. |
+| Linear program (LP) | Optimising a linear objective under linear constraints. |
+| LSVI-UCB | Least-Squares Value Iteration with UCB; treats every slate as a separate action. |
+| MDP | Markov decision process: states, actions, rewards, transitions, discount. |
+| Matrix factorisation | Predicting ratings as dot products of user and item vectors. |
+| MNL | Multinomial logit choice model: P(a) = e^v(a) / (1 + Σ e^v). |
+| MNL-Q | Our agent: Q-learning built on the MNL decomposition (heads v, q, n), for slates. |
+| MNL-VQL | Lee and Oh's online algorithm: MNL learning + item-level optimistic/pessimistic values + assortment optimisation. |
+| MovieLens-1M | Public dataset of 1,000,209 ratings by 6,040 users on 3,706 movies. |
+| Myopic | Maximising only the immediate reward (γ = 0). |
+| NDCG@k | Normalised discounted cumulative gain: 1/log₂(rank + 1) if the true item is in the top k, else 0, averaged. |
+| Offline RL | Learning a policy only from fixed logs. |
+| Online RL | Learning by interacting with the environment. |
+| OMD | Online mirror descent, the online update for the MNL parameters in MNL-VQL. |
+| Optimism / UCB | Treat uncertain actions as if they are as good as plausibly possible, to explore. |
+| Oracle | A reference policy that uses the true hidden model. |
+| PISDR | An industrial offline actor–critic re-ranking method (Yuan et al.); related work, not implemented. |
+| Policy | A rule mapping states to actions. |
+| Polyak averaging | Slow target update: target ← 0.99 target + 0.01 current. |
+| Popularity baseline | Always recommend the most popular items. |
+| Proposition | A proved result. |
+| Q-value | Expected return of taking an action in a state and then following the policy. |
+| Regime map | Grid of RL advantage over slate size K and strength s. |
+| Regret | How much reward an online learner loses compared with the optimal policy over time. |
+| Replay buffer | Memory of past transitions used to train DQN. |
+| Representation learning | Learning useful internal features. |
+| Re-ranking | Selecting and ordering the final few items from candidates. |
+| RetailRocket | Public e-commerce event dataset (views, add-to-cart, purchases). |
+| Return | Sum of (discounted) rewards over an episode. |
+| Reward | The number received after each step (1 per click). |
+| s (strength) | Simulator knob: how strongly a pick affects the user's future (0 to 1). |
+| SASRec | Self-attentive sequential recommendation; a causal Transformer over recent items. |
+| Satisfaction σ | Hidden simulator variable in [0, 1]; low values make users leave. |
+| Seed | Initial value of the random number generator. |
+| Self-attention | Each position mixes information from earlier positions with learned weights. |
+| Session | One user visit. |
+| Slate | The set of items shown at one step. |
+| Softmax | Turns scores into probabilities: e^z_i / Σ e^z_j. |
+| SQN | Self-supervised Q-learning: a sequential model plus a TD-trained Q head. |
+| State | Description of the current situation. |
+| Std (±) | Standard deviation, the spread across seeds. |
+| Target network | Slowly updated copy of the network used to compute TD targets. |
+| TD learning | Learning values from targets "reward + γ × estimated next value". |
+| Top-K | The K highest-scoring items. |
+| Transition | How the state changes after an action and the user's response. |
+| Utility v | How attractive an item is; enters the choice probability as e^v. |
+| Value V(s) | Expected return from state s. |
+| Weight w | e^v, an item's attraction in the MNL model. |
+
